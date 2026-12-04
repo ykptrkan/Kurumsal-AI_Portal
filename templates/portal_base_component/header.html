@@ -1,0 +1,49 @@
+{% if active_session %}
+<header class="h-14 flex items-center justify-between px-3 md:px-6 border-b border-borderline bg-main/80 backdrop-blur-md sticky top-0 z-10 shrink-0 gap-2">
+    <div class="flex items-center gap-2 min-w-0">
+        
+        <button onclick="toggleSidebar()" class="lg:hidden p-1.5 md:p-2 rounded-lg text-muted hover:bg-hover hover:text-primary transition-colors focus:outline-none shrink-0" title="Menüyü Aç">
+            <i class="fa-solid fa-bars text-lg"></i>
+        </button>
+
+        <div class="hidden sm:flex items-center gap-2 border-r border-borderline pr-4 mr-2 shrink-0">
+            <span class="text-muted text-xs md:text-sm">Asistan:</span> 
+            <span id="active-gem-name" class="text-accent font-semibold text-xs md:text-sm">{{ active_session.gem.name|default:"Seçilmedi" }}</span>
+        </div>
+
+        <div id="current-chat-title" class="truncate max-w-[140px] sm:max-w-[200px] md:max-w-md font-semibold text-primary text-xs md:text-sm">
+            {{ active_session.title }}
+        </div>
+    </div>
+    
+    <div class="flex items-center gap-1.5 md:gap-2 shrink-0">
+        <a href="{% url 'chats:export_chat' active_session.id %}" class="text-muted hover:text-accent transition-colors flex items-center gap-1.5 text-xs md:text-sm px-2 md:px-3 py-1.5 bg-panel rounded-lg border border-borderline hover:bg-hover shadow-sm" title="Sohbeti İndir">
+            <i class="fa-solid fa-download"></i>
+            <span class="hidden md:inline">İndir</span>
+        </a>
+
+        <button onclick="toggleFilesPanel()" class="text-muted hover:text-accent transition-colors flex items-center gap-1.5 text-xs md:text-sm px-2 md:px-3 py-1.5 bg-panel rounded-lg border border-borderline hover:bg-hover shadow-sm" title="Dosyalar">
+            <i class="fa-solid fa-folder-open"></i>
+            <span class="hidden md:inline">Dosyalar</span>
+            <span class="bg-accent/20 text-accent border border-accent/30 text-[10px] font-bold px-1.5 py-0.5 rounded-md">{{ active_session.files.count }}</span>
+        </button>
+    </div>
+</header>
+
+{% else %}
+<header class="h-14 flex items-center px-3 md:px-6 border-b border-borderline bg-main/80 backdrop-blur-md sticky top-0 z-10 shrink-0 lg:hidden">
+    <button onclick="toggleSidebar()" class="p-1.5 md:p-2 rounded-lg text-muted hover:bg-hover hover:text-primary transition-colors focus:outline-none shrink-0" title="Menüyü Aç">
+        <i class="fa-solid fa-bars text-lg"></i>
+    </button>
+    <span class="ml-4 font-bold text-sm text-primary">
+        {% with page=request.resolver_match.url_name %}
+        {% if page == 'profile' %}Hesap Ayarları
+        {% elif page == 'library' %}Kitaplık
+        {% elif page == 'starred_messages' %}Yıldızlı Mesajlar
+        {% elif page == 'active_sessions' %}Cihazlar ve Oturumlar
+        {% elif request.resolver_match.app_name == 'support' %}Destek
+        {% else %}Yeni Sohbet{% endif %}
+        {% endwith %}
+    </span>
+</header>
+{% endif %}

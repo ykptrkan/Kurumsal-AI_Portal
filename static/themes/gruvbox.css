@@ -1,0 +1,13 @@
+:root {
+    --bg-main: #282828;
+    --bg-panel: #3c3836;
+    --bg-hover: #504945;
+    --border-line: #665c54;
+    --text-primary: #ebdbb2;
+    --text-muted: #a89984;
+    --accent: #d79921;
+    --accent-hover: #fabd2f;
+    --header-bg: rgba(40, 40, 40, 0.85);
+    /* Gruvbox sarısının/hardalının üzerinde koyu Gruvbox arka plan rengi çok şık durur */
+    --text-on-accent: #282828;
+}

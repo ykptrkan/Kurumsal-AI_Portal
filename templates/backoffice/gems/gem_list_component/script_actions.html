@@ -1,0 +1,75 @@
+<script>
+    // --- TABLO FİLTRELEME VE RAG İŞLEMLERİ ---
+    function filterTable() {
+        const query = document.getElementById('searchInput').value.trim().toLocaleLowerCase('tr');
+        const rows = document.querySelectorAll('.row-item');
+        
+        let matches = 0;
+        rows.forEach(row => {
+            const text = Array.from(row.querySelectorAll('.search-target'))
+                              .map(el => el.innerText.toLocaleLowerCase('tr'))
+                              .join(' ');
+            row.style.display = text.includes(query) ? '' : 'none';
+            if (text.includes(query)) matches++;
+        });
+        document.getElementById('gem-search-empty').classList.toggle('hidden', !query || matches > 0);
+    }
+
+    // --- YETKİLENDİRME CHECKBOX ARAMASI ---
+    function filterCheckboxes(inputElement, boxId) {
+        const query = inputElement.value.toLowerCase();
+        const box = document.getElementById(boxId);
+        
+        if (!box) return; // Kutu bulunamazsa hata vermesini engelle
+        
+        const labels = box.querySelectorAll('label');
+
+        labels.forEach(label => {
+            const textElement = label.querySelector('span');
+            if (textElement) {
+                const text = textElement.innerText.toLowerCase();
+                // Arama eşleşirse göster, eşleşmezse gizle
+                label.style.display = text.includes(query) ? 'flex' : 'none';
+            }
+        });
+    }
+
+    async function startQAGeneration(event, url, buttonElement) {
+        event.preventDefault();
+        
+        const isConfirmed = await showConfirmModal('Bu belgeden yapay zeka ile otomatik Soru-Cevap üretimi başlatılsın mı? İşlem arka planda çalışacaktır.');
+        if (!isConfirmed) return;
+
+        const originalBtnHtml = buttonElement.innerHTML;
+        buttonElement.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-xs"></i>';
+        buttonElement.disabled = true;
+
+        try {
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': '{{ csrf_token }}',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: JSON.stringify({})
+            });
+
+            const data = await response.json();
+            
+            buttonElement.innerHTML = originalBtnHtml;
+            buttonElement.disabled = false;
+
+            if (data.status === 'success') {
+                if (typeof showToast === 'function') showToast(data.message, 'success');
+            } else {
+                if (typeof showToast === 'function') showToast("Hata: " + data.message, 'error');
+            }
+        } catch (error) {
+            console.error("AJAX Hatası:", error);
+            buttonElement.innerHTML = originalBtnHtml;
+            buttonElement.disabled = false;
+            if (typeof showToast === 'function') showToast("Sunucuyla iletişim kurulamadı.", 'error');
+        }
+    }
+</script>

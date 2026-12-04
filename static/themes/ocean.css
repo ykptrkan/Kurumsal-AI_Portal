@@ -1,0 +1,13 @@
+:root {
+    --bg-main: #0f111a;
+    --bg-panel: #1a1c23;
+    --bg-hover: #2b2d37;
+    --border-line: #3b3d4d;
+    --text-primary: #f1f1f0;
+    --text-muted: #8f93a2;
+    --accent: #00bcd4;
+    --accent-hover: #80deea;
+    --header-bg: rgba(15, 17, 26, 0.85);
+    /* Parlak cam göbeği/turkuaz vurgunun üzerinde siyah/koyu lacivert okunaklı olur */
+    --text-on-accent: #0f111a;
+}

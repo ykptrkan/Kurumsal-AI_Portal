@@ -1,0 +1,13 @@
+:root {
+    --bg-main: #111922;
+    --bg-panel: #19232e;
+    --bg-hover: #233241;
+    --border-line: #354556;
+    --text-primary: #f3f4f6;
+    --text-muted: #adbdcb;
+    --accent: #75d9ce;
+    --accent-hover: #9ee8df;
+    --header-bg: rgba(19, 19, 20, 0.85);
+    /* Klasik mavi butonun üzerinde beyaz yazı en iyisidir */
+    --text-on-accent: #102a29;
+}

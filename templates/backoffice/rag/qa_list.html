@@ -1,0 +1,42 @@
+{% extends 'backoffice/base.html' %}
+{% load static %}
+
+{% block title %}Eğitim Verileri (RAG) - Yönetim Paneli{% endblock %}
+{% block header_title %}Bilgi Bankası{% endblock %}
+
+{% block content %}
+<div class="pb-20 animate-fade-in">
+    
+    <div class="mb-8">
+        <p class="text-muted text-sm">Yapay zeka asistanlarınızın şirket verilerinizle daha akıllı ve doğru cevaplar verebilmesi için gerekli olan <span class="text-accent font-bold">RAG belgelerini</span> ve manuel <span class="text-accent font-bold">Soru-Cevap setlerini</span> buradan yönetebilirsiniz.</p>
+    </div>
+
+    <!-- Üst İstatistik Kartları -->
+    {% include 'backoffice/rag/qa_list_component/stats_cards.html' %}
+
+    <!-- Sekme (Tab) Butonları -->
+    <div class="flex overflow-x-auto custom-scrollbar border-b border-borderline mb-6">
+        <button onclick="switchTab('qa')" id="tab-btn-qa" class="whitespace-nowrap flex-shrink-0 px-6 py-3 text-sm font-bold border-b-2 border-accent text-accent transition-colors flex items-center gap-2">
+            <i class="fa-solid fa-clipboard-list"></i> Manuel Soru-Cevaplar
+        </button>
+        <button onclick="switchTab('documents')" id="tab-btn-documents" class="whitespace-nowrap flex-shrink-0 px-6 py-3 text-sm font-bold border-b-2 border-transparent text-muted hover:text-primary transition-colors flex items-center gap-2">
+            <i class="fa-solid fa-folder-tree"></i> Kaynak Belgeler (RAG)
+        </button>
+    </div>
+
+    <!-- Sekme 1: QA (Soru-Cevap) İçeriği -->
+    {% include 'backoffice/rag/qa_list_component/tab_qa.html' %}
+
+    <!-- Sekme 2: RAG Belgeleri İçeriği -->
+    {% include 'backoffice/rag/qa_list_component/tab_documents.html' %}
+
+</div>
+
+<!-- Soru Ekleme ve Belge Önizleme Modalları -->
+{% include 'backoffice/rag/qa_list_component/modals.html' %}
+{% endblock %}
+
+{% block extra_js %}
+<!-- Sayfaya Özel JS ve CSS Motoru -->
+{% include 'backoffice/rag/qa_list_component/scripts.html' %}
+{% endblock %}

@@ -1,0 +1,14 @@
+<div class="grid grid-cols-1 xl:grid-cols-2 gap-6" id="gemGrid">
+    {% for gem in gems %}
+        <!-- Tekil Asistan Kartı Bileşeni -->
+        {% include 'backoffice/gems/gem_list_component/gem_card.html' %}
+    {% empty %}
+        <div class="col-span-full p-8 text-center text-muted bg-panel border border-borderline rounded-2xl">
+            <i class="fa-solid fa-robot text-3xl mb-2 opacity-50"></i>
+            <p class="text-sm">Sistemde henüz asistan bulunmuyor.</p>
+        </div>
+    {% endfor %}
+</div>
+<div id="gem-search-empty" class="hidden p-8 text-center text-muted bg-panel border border-borderline rounded-2xl" role="status">
+    Aramanızla eşleşen asistan bulunamadı. Farklı bir ad deneyin.
+</div>

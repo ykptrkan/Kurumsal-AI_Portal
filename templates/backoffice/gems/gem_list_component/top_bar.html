@@ -1,0 +1,9 @@
+<div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+    <div class="relative w-full sm:w-72">
+        <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-muted"></i>
+        <input type="text" id="searchInput" onkeyup="filterTable()" placeholder="Asistan ara..." class="w-full bg-panel border border-borderline rounded-xl pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:border-accent transition-colors text-primary">
+    </div>
+    <button onclick="openGemModal(null, 'add')" class="w-full sm:w-auto bg-accent hover:bg-accentHover text-onAccent px-5 py-2.5 rounded-xl text-sm font-bold shadow-lg transition-transform active:scale-95 flex items-center justify-center gap-2">
+        <i class="fa-solid fa-plus"></i> Asistan Ekle
+    </button>
+</div>

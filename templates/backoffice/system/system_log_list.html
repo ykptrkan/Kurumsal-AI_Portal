@@ -1,0 +1,126 @@
+{% extends 'backoffice/base.html' %}
+{% block header_title %}Sistem İşlem Geçmişi{% endblock %}
+
+{% block content %}
+<div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+    <div>
+        <h2 class="text-xl font-black text-primary flex items-center gap-3">
+            <i class="fa-solid fa-clipboard-list text-accent"></i> Audit Log Kayıtları
+        </h2>
+        <p class="text-sm text-muted mt-1">Geçmişte onaylanan veya reddedilen tüm veri değişikliklerinin kalıcı kayıtları.</p>
+    </div>
+    <a href="{% url 'backoffice:review_requests' %}" class="w-full md:w-auto justify-center bg-main border border-borderline hover:bg-hover text-primary px-5 py-2.5 rounded-xl text-sm font-bold transition-all shadow-sm flex items-center gap-2">
+        <i class="fa-solid fa-clock-rotate-left text-accent"></i> Onay Merkezine Dön
+    </a>
+</div>
+
+<div class="bg-panel border border-borderline rounded-2xl overflow-x-auto custom-scrollbar shadow-sm w-full">
+    <table class="w-full min-w-max text-left" id="logTable">
+        <thead class="bg-hover border-b border-borderline">
+            <tr>
+                <th class="p-4 text-xs font-bold uppercase text-muted whitespace-nowrap">Tarih</th>
+                <th class="p-4 text-xs font-bold uppercase text-muted whitespace-nowrap">Karar Veren (Admin)</th>
+                <th class="p-4 text-xs font-bold uppercase text-muted whitespace-nowrap">Talep Eden</th>
+                <th class="p-4 text-xs font-bold uppercase text-muted whitespace-nowrap">Durum</th>
+                <th class="p-4 text-xs font-bold uppercase text-muted whitespace-nowrap">Açıklama / Tablo</th>
+                <th class="p-4 text-xs font-bold uppercase text-muted text-right whitespace-nowrap">Veri Yükü</th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-borderline">
+            {% for log in logs %}
+            <tr class="hover:bg-hover/50 transition-colors">
+                <td class="p-4 text-xs font-medium text-muted whitespace-nowrap">{{ log.created_at|date:"d.m.Y - H:i:s" }}</td>
+                
+                <td class="p-4 font-bold text-primary text-sm whitespace-nowrap">
+                    {{ log.admin_reviewer.username|default:"Sistem Otomatiği" }}
+                </td>
+                
+                <td class="p-4 font-medium text-muted text-xs whitespace-nowrap">
+                    {{ log.developer.username|default:"Bilinmiyor" }}
+                </td>
+                
+                <td class="p-4 whitespace-nowrap">
+                    {% if log.action_type == 'APPROVE' %}
+                        <span class="text-[10px] bg-green-500/10 text-green-500 px-2.5 py-1 rounded-md font-bold border border-green-500/20"><i class="fa-solid fa-check mr-1"></i> ONAYLANDI</span>
+                    {% elif log.action_type == 'REJECT' %}
+                        <span class="text-[10px] bg-red-500/10 text-red-500 px-2.5 py-1 rounded-md font-bold border border-red-500/20"><i class="fa-solid fa-xmark mr-1"></i> REDDEDİLDİ</span>
+                    {% else %}
+                        <span class="text-[10px] bg-blue-500/10 text-blue-500 px-2.5 py-1 rounded-md font-bold border border-blue-500/20"><i class="fa-solid fa-robot mr-1"></i> OTOMATİK</span>
+                    {% endif %}
+                </td>
+                
+                <td class="p-4">
+                    <div class="text-sm font-bold text-primary max-w-sm whitespace-normal">{{ log.summary }}</div>
+                    <div class="text-[10px] text-muted font-bold tracking-wider uppercase mt-1">Tablo: {{ log.target_table }}</div>
+                </td>
+                
+                <td class="p-4 text-right whitespace-nowrap">
+                    {% if log.payload_data %}
+                        {% with sid=log.id|stringformat:"s" %}
+                            {% with script_id="log_data_"|add:sid %}
+                                {{ log.payload_data|json_script:script_id }}
+                                <button onclick="openDataModal('{{ script_id }}')" class="text-accent hover:text-accentHover font-bold flex items-center justify-end w-full gap-1 text-xs transition-colors">
+                                    <i class="fa-solid fa-code"></i> JSON Gör
+                                </button>
+                            {% endwith %}
+                        {% endwith %}
+                    {% else %}
+                        <span class="text-xs text-muted italic">Veri Yok</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="6" class="p-12 text-center text-muted">
+                    <i class="fa-solid fa-clipboard-list text-3xl mb-3 opacity-50"></i>
+                    <p class="text-sm">Henüz sisteme kaydedilmiş bir işlem geçmişi (log) bulunmuyor.</p>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div id="dataModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 transition-opacity">
+    <div class="bg-panel border border-borderline w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden animate-fade-in">
+        <div class="px-6 py-4 border-b border-borderline flex justify-between items-center bg-hover">
+            <h3 class="font-bold text-lg text-primary flex items-center gap-2">
+                <i class="fa-solid fa-laptop-code text-accent"></i> <span>Log Verisi (Payload)</span>
+            </h3>
+            <button onclick="closeDataModal()" class="text-muted hover:text-red-500 transition-colors">
+                <i class="fa-solid fa-xmark text-xl"></i>
+            </button>
+        </div>
+        <div class="p-6 bg-main">
+            <pre id="jsonContent" class="bg-[#1e1e1e] text-[#d4d4d4] p-4 rounded-xl text-xs overflow-x-auto border border-[#333] shadow-inner font-mono max-h-[60vh] custom-scrollbar"></pre>
+        </div>
+        <div class="px-6 py-4 bg-hover border-t border-borderline flex justify-end">
+            <button onclick="closeDataModal()" class="px-6 py-2 rounded-xl font-bold text-sm bg-accent text-onAccent shadow-lg transition-all active:scale-95 w-full sm:w-auto">Kapat</button>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const dataModal = document.getElementById('dataModal');
+    const jsonContent = document.getElementById('jsonContent');
+
+    function openDataModal(scriptId) {
+        const dataScript = document.getElementById(scriptId);
+        if (dataScript) {
+            try {
+                const parsedData = JSON.parse(dataScript.textContent);
+                jsonContent.textContent = JSON.stringify(parsedData, null, 4);
+            } catch (e) {
+                jsonContent.textContent = "Veri ayrıştırılamadı: " + e;
+            }
+        }
+        dataModal.classList.remove('hidden');
+    }
+
+    function closeDataModal() { dataModal.classList.add('hidden'); }
+    document.addEventListener('keydown', function(e) { if (e.key === 'Escape') closeDataModal(); });
+</script>
+{% endblock %}

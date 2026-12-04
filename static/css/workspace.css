@@ -1,0 +1,49 @@
+
+@font-face{font-family:PortalInter;src:url('../fonts/Inter-VariableFont_opsz,wght.ttf') format('truetype');font-weight:100 900;font-display:swap}
+body:not(:has(#theme-font)),button,input,textarea{font-family:inherit}
+html{font-family:PortalInter,system-ui,sans-serif}
+:where(a,button,input,textarea,select):focus-visible{outline:3px solid var(--accent,#75d9ce)!important;outline-offset:3px}
+.login-page{background:radial-gradient(ellipse at 25% 24%,#23434b 0,transparent 48%),#101923;color:#eff8f7;font-family:PortalInter,system-ui,sans-serif}
+.login-page>div:first-child{background:#192530;border:1px solid #405660;padding:clamp(1.4rem,4vw,3rem);box-shadow:0 24px 80px #08111970;border-radius:22px}
+.login-page h1{font-size:clamp(1.65rem,4vw,2rem);letter-spacing:-.045em}
+.login-page .fa-layer-group,#drop-zone-start .fa-layer-group{color:#75d9ce}
+.login-page input[name]{background:#101c25;color:#eef5fa;border-color:#49606d;min-height:48px}
+.login-page form[action=""] button[type=submit]{background:#82dfd1;color:#102d2c;font-weight:700;min-height:48px}
+#drop-zone-start{background:radial-gradient(ellipse at 50% 62%,color-mix(in srgb,var(--accent) 7%,transparent),transparent 65%)}
+#drop-zone-start h2{font-size:clamp(1.9rem,4vw,3.25rem);line-height:1.08;letter-spacing:-.055em}
+#drop-zone-start>div:last-child>div:first-child{transform:rotate(-4deg);border-radius:1.35rem;background:color-mix(in srgb,var(--accent) 9%,var(--bg-panel))}
+#start-chat-form{padding:.55rem;border-color:color-mix(in srgb,var(--accent) 35%,var(--border-line));box-shadow:0 9px 32px #0002}
+#sidebar .nav-item,#sidebar .menu-item{transition:background-color .15s}
+@media(max-width:640px){#start-chat-form{flex-wrap:wrap}#start-message{order:-1;flex-basis:100%;font-size:16px}#start-send-btn{margin-left:auto}.login-page{padding:16px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+.login-page button[type=button].text-blue-500{color:#9ce2da}
+#user-input:focus-visible,#start-message:focus-visible{outline:none!important}
+#start-chat-form:focus-within,#drop-zone~div:has(#user-input:focus-visible){border-color:var(--accent)}
+
+.assistant-picker{display:flex;align-items:center;gap:.8rem;padding:.85rem 1.25rem;border-bottom:1px solid var(--border-line);font-size:.85rem}
+.assistant-picker label{color:var(--text-muted)}
+.workspace-header{min-height:80px;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 32px;border-bottom:1px solid var(--border-line);background:var(--bg-panel);flex-shrink:0;z-index:10}
+.workspace-heading{min-width:0;flex:1}
+.workspace-eyebrow{display:block;font-size:10px;font-weight:600;letter-spacing:.14em;color:var(--text-muted);margin-bottom:4px}
+.workspace-heading h1{font-size:clamp(16px,2vw,23px);font-weight:650;line-height:1.25;letter-spacing:-.025em;overflow-wrap:anywhere}
+.backoffice-page #main-content{min-width:0}
+.gem-card-actions{display:flex;justify-content:flex-end;gap:8px;margin-bottom:16px}
+.gem-card-heading{min-width:0;overflow-wrap:anywhere}
+.gem-card-heading p{letter-spacing:.025em;line-height:1.6}
+.workspace-toolbar{gap:16px}
+@media(max-width:1023px){.workspace-header{padding:12px 16px 12px 64px;gap:8px}.workspace-header>div:last-child{flex-shrink:0;gap:4px}.workspace-header>div:last-child>div:first-child{margin-right:0}}
+@media(max-width:640px){.workspace-toolbar{align-items:stretch;flex-direction:column}.workspace-toolbar>div,.workspace-toolbar>button{width:100%}.workspace-toolbar>button{justify-content:center}.workspace-header .workspace-eyebrow{font-size:9px}.workspace-header #notif-dropdown-menu{position:fixed;top:80px;right:12px;width:calc(100vw - 24px)}.chat-item button[onclick^="toggleChatMenu"]{opacity:1;min-width:36px;min-height:36px}}
+.assistant-picker select{min-width:0;max-width:100%;padding:.45rem .8rem;background:var(--bg-panel);color:var(--text-primary);border:1px solid var(--border-line);border-radius:.55rem}
+
+/* Sayfa değişirken temanın zeminini ve sabit menüyü koru. */
+html { background-color: var(--bg-main); }
+@media (prefers-reduced-motion: no-preference) {
+    @view-transition { navigation: auto; }
+    #main-content { view-transition-name: panel-content; }
+    ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+    ::view-transition-old(panel-content), ::view-transition-new(panel-content) {
+        animation-duration: 140ms;
+        animation-timing-function: ease-out;
+    }
+}

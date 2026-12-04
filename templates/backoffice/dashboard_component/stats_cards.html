@@ -1,0 +1,94 @@
+<div class="mb-8 flex flex-col md:flex-row md:justify-between md:items-end gap-4">
+    <div>
+        <p class="text-muted text-sm">Tahmini maliyet, kaydedilen giriş ve yanıt tokenları ile asistan tarifesinden hesaplanır.</p>
+    </div>
+    <button onclick="location.reload()" class="flex items-center justify-center gap-2 px-4 py-2.5 bg-panel border border-borderline rounded-xl text-xs font-bold text-primary hover:bg-hover hover:border-accent transition-all shadow-sm active:scale-95 shrink-0">
+        <i class="fa-solid fa-rotate-right"></i> Verileri Tazele
+    </button>
+</div>
+
+<h3 class="text-sm font-bold text-primary mb-4 flex items-center gap-2"><i class="fa-solid fa-wallet text-emerald-500"></i> API Maliyet Özeti</h3>
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+    
+    <div class="bg-panel border border-emerald-500/40 rounded-2xl p-6 relative overflow-hidden group hover:border-emerald-500/80 transition-colors shadow-lg shadow-emerald-500/10">
+        <div class="flex justify-between items-start">
+            <div>
+                <p class="text-emerald-500/80 text-[10px] font-bold uppercase tracking-widest mb-2">Toplam API Maliyeti</p>
+                <h3 class="text-3xl font-black text-primary">$<span id="display-total-cost">{{ total_cost_usd|default:"0.00"|floatformat:4 }}</span></h3>
+            </div>
+            <div class="w-12 h-12 rounded-xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center text-xl border border-emerald-500/20 group-hover:scale-110 transition-transform shrink-0">
+                <i class="fa-solid fa-file-invoice-dollar"></i>
+            </div>
+        </div>
+        <div class="absolute bottom-0 left-0 w-full h-1 bg-emerald-500/30 group-hover:bg-emerald-500/50 transition-colors"></div>
+    </div>
+
+    <div class="bg-panel border border-borderline rounded-2xl p-6 relative overflow-hidden group hover:border-blue-500/50 transition-colors shadow-sm">
+        <div class="flex justify-between items-start">
+            <div>
+                <p class="text-muted text-[10px] font-bold uppercase tracking-widest mb-2">Girdi (Input) Maliyeti</p>
+                <h3 class="text-2xl font-bold text-primary">$<span id="display-input-cost">{{ input_cost_usd|default:"0.00"|floatformat:4 }}</span></h3>
+                <p class="text-[10px] text-muted mt-1">{{ total_input_tokens|default:"0" }} Token işlendi</p>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-500 flex items-center justify-center text-lg border border-blue-500/20 shrink-0">
+                <i class="fa-solid fa-arrow-right-to-bracket"></i>
+            </div>
+        </div>
+    </div>
+
+    <div class="bg-panel border border-borderline rounded-2xl p-6 relative overflow-hidden group hover:border-amber-500/50 transition-colors shadow-sm">
+        <div class="flex justify-between items-start">
+            <div>
+                <p class="text-muted text-[10px] font-bold uppercase tracking-widest mb-2">Çıktı (Output) Maliyeti</p>
+                <h3 class="text-2xl font-bold text-primary">$<span id="display-output-cost">{{ output_cost_usd|default:"0.00"|floatformat:4 }}</span></h3>
+                <p class="text-[10px] text-muted mt-1">{{ total_output_tokens|default:"0" }} Token üretildi</p>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-500 flex items-center justify-center text-lg border border-amber-500/20 shrink-0">
+                <i class="fa-solid fa-arrow-right-from-bracket"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+<h3 class="text-sm font-bold text-primary mb-4 flex items-center gap-2"><i class="fa-solid fa-server text-accent"></i> Sistem Kullanımı</h3>
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-10">
+    <div class="bg-panel border border-borderline rounded-2xl p-5 relative overflow-hidden group hover:border-blue-500/50 transition-colors shadow-sm">
+        <div class="flex justify-between items-center">
+            <div>
+                <p class="text-muted text-[10px] font-bold uppercase tracking-widest mb-1">Toplam Kullanıcı</p>
+                <h3 class="text-2xl font-black text-primary">{{ user_count }}</h3>
+            </div>
+            <i class="fa-solid fa-users text-2xl text-blue-500/20 group-hover:text-blue-500/40 transition-colors"></i>
+        </div>
+    </div>
+    
+    <div class="bg-panel border border-borderline rounded-2xl p-5 relative overflow-hidden group hover:border-purple-500/50 transition-colors shadow-sm">
+        <div class="flex justify-between items-center">
+            <div>
+                <p class="text-muted text-[10px] font-bold uppercase tracking-widest mb-1">Departmanlar</p>
+                <h3 class="text-2xl font-black text-primary">{{ dept_count }}</h3>
+            </div>
+            <i class="fa-solid fa-building text-2xl text-purple-500/20 group-hover:text-purple-500/40 transition-colors"></i>
+        </div>
+    </div>
+
+    <div class="bg-panel border border-borderline rounded-2xl p-5 relative overflow-hidden group hover:border-emerald-500/50 transition-colors shadow-sm">
+        <div class="flex justify-between items-center">
+            <div>
+                <p class="text-muted text-[10px] font-bold uppercase tracking-widest mb-1">Sohbet Oturumu</p>
+                <h3 class="text-2xl font-black text-primary">{{ chat_count }}</h3>
+            </div>
+            <i class="fa-solid fa-comments text-2xl text-emerald-500/20 group-hover:text-emerald-500/40 transition-colors"></i>
+        </div>
+    </div>
+
+    <div class="bg-panel border border-borderline rounded-2xl p-5 relative overflow-hidden group hover:border-red-500/50 transition-colors shadow-sm">
+        <div class="flex justify-between items-center">
+            <div>
+                <p class="text-muted text-[10px] font-bold uppercase tracking-widest mb-1">Destek Talebi</p>
+                <h3 class="text-2xl font-black text-primary">{{ ticket_count }}</h3>
+            </div>
+            <i class="fa-solid fa-headset text-2xl text-red-500/20 group-hover:text-red-500/40 transition-colors"></i>
+        </div>
+    </div>
+</div>

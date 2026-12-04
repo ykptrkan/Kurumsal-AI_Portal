@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Kitaplık - AI Portal{% endblock %}
+
+{% block content %}
+<div class="h-full flex flex-col">
+    <div class="h-20 border-b border-borderline flex items-center justify-between px-4 sm:px-8 bg-panel/80 backdrop-blur-xl shrink-0 gap-2">
+        <div class="flex items-center gap-2 sm:gap-3">
+            <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-accent/10 flex items-center justify-center text-accent shrink-0">
+                <i class="fa-solid fa-book-bookmark text-lg sm:text-xl"></i>
+            </div>
+            <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight truncate">Kitaplık</h2>
+        </div>
+        
+        <form method="POST" enctype="multipart/form-data" class="flex items-center shrink-0" id="upload-form">
+            {% csrf_token %}
+            <label class="px-3 sm:px-5 py-2 sm:py-2.5 bg-accent hover:bg-accentHover text-onAccent font-bold rounded-xl transition-colors shadow-lg cursor-pointer flex items-center justify-center gap-2 text-xs sm:text-sm whitespace-nowrap">
+                <i class="fa-solid fa-cloud-arrow-up"></i> <span class="hidden sm:inline">Yeni Dosya</span> Yükle
+                <input type="file" name="files" multiple class="hidden" onchange="document.getElementById('upload-form').submit();">
+            </label>
+        </form>
+    </div>
+
+    <div class="p-4 sm:p-6 border-b border-borderline bg-main flex flex-col sm:flex-row gap-4 justify-between items-center shrink-0">
+        
+        <div class="flex gap-2 overflow-x-auto custom-scrollbar w-full sm:w-auto pb-2 sm:pb-0" id="extension-tabs">
+            <button onclick="filterFiles('all', this)" class="ext-tab px-4 py-2 bg-accent text-onAccent rounded-lg text-sm font-bold transition-all whitespace-nowrap shrink-0">Tümü</button>
+            
+            {% for ext in extensions %}
+                {% if ext %}
+                <button onclick="filterFiles('{{ ext }}', this)" class="ext-tab px-4 py-2 bg-panel border border-borderline text-muted hover:text-primary rounded-lg text-sm font-bold transition-all whitespace-nowrap uppercase shrink-0">
+                    {{ ext }}
+                </button>
+                {% endif %}
+            {% endfor %}
+        </div>
+
+        <div class="relative w-full sm:w-64 shrink-0">
+            <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-muted"></i>
+            <input type="text" id="file-search" onkeyup="searchFiles()" placeholder="Dosya adı ara..." 
+                   class="w-full bg-panel border border-borderline rounded-xl py-2.5 pl-10 pr-4 text-sm text-primary focus:outline-none focus:border-accent transition-colors shadow-inner">
+        </div>
+    </div>
+
+    <div class="flex-1 overflow-y-auto p-4 sm:p-6 custom-scrollbar">
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-6" id="file-grid">
+            {% for file in files %}
+            <div class="file-card bg-panel border border-borderline rounded-2xl p-4 sm:p-5 hover:border-accent hover:shadow-lg transition-all group relative" data-ext="{{ file.extension }}" data-name="{{ file.file_name|lower }}">
+                
+                <form method="post" action="{% url 'bookcase:file_delete' file.id %}" onsubmit="return confirm('Silmek istediğinize emin misiniz?')">
+                {% csrf_token %}
+                <button type="submit" aria-label="Dosyayı sil" class="absolute top-2 right-2 sm:top-3 sm:right-3 w-7 h-7 sm:w-8 sm:h-8 bg-red-500/10 text-red-500 rounded-lg flex items-center justify-center transition-opacity hover:bg-red-500 hover:text-white">
+                    <i class="fa-solid fa-trash-can text-xs"></i>
+                </button>
+                </form>
+
+                <div class="w-12 h-12 sm:w-16 sm:h-16 rounded-xl sm:rounded-2xl mx-auto mb-3 sm:mb-4 flex items-center justify-center text-2xl sm:text-3xl
+                    {% if file.extension == 'pdf' %}bg-red-500/10 text-red-500
+                    {% elif file.extension in 'doc,docx' %}bg-blue-500/10 text-blue-500
+                    {% elif file.extension in 'xls,xlsx,csv' %}bg-green-500/10 text-green-500
+                    {% elif file.extension in 'png,jpg,jpeg' %}bg-purple-500/10 text-purple-500
+                    {% else %}bg-main text-muted border border-borderline{% endif %}">
+                    
+                    <i class="fa-solid 
+                        {% if file.extension == 'pdf' %}fa-file-pdf
+                        {% elif file.extension in 'doc,docx' %}fa-file-word
+                        {% elif file.extension in 'xls,xlsx,csv' %}fa-file-excel
+                        {% elif file.extension in 'png,jpg,jpeg' %}fa-file-image
+                        {% else %}fa-file-lines{% endif %}">
+                    </i>
+                </div>
+                
+                <h3 class="text-xs sm:text-sm font-bold text-center text-primary truncate px-1 mb-1" title="{{ file.file_name }}">{{ file.file_name }}</h3>
+                <p class="text-[9px] sm:text-[10px] text-center text-muted uppercase tracking-wider mb-3">{{ file.extension }} • {{ file.file_size|filesizeformat }}</p>
+                
+                <a href="{{ file.file.url }}" target="_blank" class="block w-full py-1.5 sm:py-2 bg-main border border-borderline rounded-lg text-[10px] sm:text-xs font-bold text-center text-primary hover:bg-hover hover:text-accent transition-colors">
+                    İndir <span class="hidden sm:inline">/ Görüntüle</span>
+                </a>
+            </div>
+            {% empty %}
+            <div class="col-span-full py-16 sm:py-20 flex flex-col items-center justify-center text-muted opacity-50 px-4 text-center">
+                <i class="fa-solid fa-folder-open text-5xl sm:text-6xl mb-4"></i>
+                <p class="text-sm sm:text-base">Kitaplığınızda henüz hiç dosya yok.</p>
+                <p class="text-xs mt-2">Daha akıllı yanıtlar almak için yukarıdaki butondan RAG dosyalarınızı yükleyebilirsiniz.</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<script>
+    function filterFiles(ext, btn) {
+        document.querySelectorAll('.ext-tab').forEach(b => {
+            b.className = 'ext-tab px-4 py-2 bg-panel border border-borderline text-muted hover:text-primary rounded-lg text-sm font-bold transition-all whitespace-nowrap uppercase shrink-0';
+        });
+        btn.className = 'ext-tab px-4 py-2 bg-accent text-onAccent rounded-lg text-sm font-bold transition-all whitespace-nowrap uppercase shrink-0';
+
+        const cards = document.querySelectorAll('.file-card');
+        cards.forEach(card => {
+            if (ext === 'all' || card.getAttribute('data-ext') === ext) {
+                card.style.display = 'block';
+            } else {
+                card.style.display = 'none';
+            }
+        });
+        
+        document.getElementById('file-search').value = '';
+    }
+
+    function searchFiles() {
+        const query = document.getElementById('file-search').value.toLowerCase();
+        const cards = document.querySelectorAll('.file-card');
+        
+        document.querySelectorAll('.ext-tab').forEach((btn, index) => {
+            if (index === 0) {
+                btn.className = 'ext-tab px-4 py-2 bg-accent text-onAccent rounded-lg text-sm font-bold transition-all whitespace-nowrap uppercase shrink-0';
+            } else {
+                btn.className = 'ext-tab px-4 py-2 bg-panel border border-borderline text-muted hover:text-primary rounded-lg text-sm font-bold transition-all whitespace-nowrap uppercase shrink-0';
+            }
+        });
+        
+        cards.forEach(card => {
+            const name = card.getAttribute('data-name');
+            if (name.includes(query)) {
+                card.style.display = 'block';
+            } else {
+                card.style.display = 'none';
+            }
+        });
+    }
+</script>
+<style>
+    /* Mobilde filtre sekmeleri (Tümü, .pdf) için estetik kaydırma barı */
+    #extension-tabs::-webkit-scrollbar { height: 4px; }
+    #extension-tabs::-webkit-scrollbar-track { background: transparent; }
+    #extension-tabs::-webkit-scrollbar-thumb { background: var(--border-line); border-radius: 4px; }
+</style>
+{% endblock %}

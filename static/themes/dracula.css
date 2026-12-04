@@ -1,0 +1,13 @@
+:root {
+    --bg-main: #282a36;
+    --bg-panel: #44475a;
+    --bg-hover: #6272a4;
+    --border-line: #6272a4;
+    --text-primary: #f8f8f2;
+    --text-muted: #bfbfbf;
+    --accent: #ff79c6; /* Canlı pembe vurgu */
+    --accent-hover: #bd93f9; /* Açık lila */
+    --header-bg: rgba(40, 42, 54, 0.85);
+    /* Pembe butonun üzerinde koyu zemin rengi çok okunaklı olur */
+    --text-on-accent: #282a36; 
+}

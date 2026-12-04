@@ -1,0 +1,196 @@
+<button onclick="toggleSidebar()" class="lg:hidden fixed top-4 left-4 z-50 p-2 rounded-lg hover:bg-hover text-muted hover:text-primary transition-colors shadow-lg bg-panel border border-borderline">
+    <i class="fa-solid fa-bars text-xl"></i>
+</button>
+
+<div id="sidebar-overlay" onclick="toggleSidebar()" class="hidden fixed inset-0 bg-black/50 z-30 lg:hidden transition-opacity"></div>
+
+<aside id="sidebar" class="fixed lg:fixed z-40 inset-y-0 left-0 w-64 bg-panel border-r border-borderline flex flex-col flex-shrink-0 transition-all duration-300 transform -translate-x-full lg:translate-x-0 h-[100dvh]">
+    
+    <div class="logo-header h-20 flex items-center justify-between px-6 border-b border-borderline shrink-0 bg-panel transition-all">
+        <a href="{% url 'backoffice:dashboard' %}" class="logo-link flex items-center gap-3 overflow-hidden">
+            {% if site_config.logo_image %}
+                <img src="{{ site_config.logo_image.url }}" alt="Logo" class="max-h-10 min-w-[40px] object-contain nav-text" style="filter: var(--logo-filter, none);">
+            {% else %}
+                <i class="fa-solid fa-shield-halved text-accent text-2xl shrink-0"></i>
+            {% endif %}
+            <span class="font-bold text-xl tracking-tight nav-text truncate">
+                {{ site_config.backoffice_name_p1 }}<span class="text-accent">{{ site_config.backoffice_name_p2 }}</span>
+            </span>
+        </a>
+        <button onclick="toggleSidebar()" class="toggle-btn p-2 rounded-lg hover:bg-hover text-muted hover:text-primary transition-colors hidden lg:flex items-center justify-center focus:outline-none flex-shrink-0 w-10 h-10" title="Menüyü Aç/Kapat">
+            <i class="fa-solid fa-bars-staggered text-lg" id="desktop-toggle-icon"></i>
+        </button>
+        <button onclick="toggleSidebar()" class="p-2 rounded-lg hover:bg-hover text-muted hover:text-primary transition-colors lg:hidden w-10 h-10 flex items-center justify-center">
+            <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+    </div>
+
+    <div class="search-container p-4 border-b border-borderline shrink-0 bg-panel sticky top-0 z-10 shadow-sm">
+        <div class="relative">
+            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-muted text-xs"></i>
+            <input type="text" id="menu-search-input" onkeyup="searchMenu()" placeholder="Menüde ara..." class="w-full bg-main border border-borderline rounded-lg py-2.5 pl-9 pr-3 text-xs focus:outline-none focus:border-accent text-primary transition-colors">
+        </div>
+    </div>
+
+    <nav class="flex-1 overflow-y-auto p-4 custom-scrollbar" id="sidebar-nav">
+        
+        <div class="menu-section mb-2">
+            <button onclick="toggleSidebarAccordion('acc-yonetim', this)" title="Yönetim" class="w-full flex items-center justify-between px-2 py-2 hover:bg-hover transition-colors rounded-lg text-muted hover:text-primary group border border-transparent focus:outline-none">
+                <div class="flex items-center gap-3">
+                    <i class="fa-solid fa-briefcase section-icon text-lg w-6 text-center group-hover:text-accent transition-colors"></i>
+                    <span class="font-extrabold uppercase tracking-widest text-[11px] nav-text mt-0.5">Yönetim</span>
+                </div>
+                <i class="fa-solid fa-chevron-down chevron-icon text-[10px] transition-transform duration-300"></i>
+            </button>
+            <div id="acc-yonetim" class="accordion-content space-y-1 mt-1">
+                <a href="{% url 'backoffice:dashboard' %}" title="Dashboard" class="menu-item flex items-center gap-3 px-4 py-2.5 rounded-lg hover:bg-hover transition-all text-sm text-primary {% if request.resolver_match.url_name == 'dashboard' %}active-link{% endif %}">
+                    <i class="fa-solid fa-chart-pie w-5 text-center text-muted"></i> <span class="item-text nav-text">Dashboard</span>
+                </a>
+                {% if request.user.role == 'admin' %}
+                <a href="{% url 'backoffice:review_requests' %}" title="Onay Merkezi" class="menu-item flex items-center gap-3 px-4 py-2.5 rounded-lg hover:bg-hover transition-all text-sm text-primary {% if 'review' in request.resolver_match.url_name %}active-link{% endif %}">
+                    <i class="fa-solid fa-check-double w-5 text-center text-green-500"></i> <span class="item-text nav-text">Onay Merkezi</span>
+                </a>
+                <a href="{% url 'backoffice:system_log_list' %}" title="İşlem Geçmişi" class="menu-item flex items-center gap-3 px-4 py-2.5 rounded-lg hover:bg-hover transition-all text-sm text-primary {% if 'log' in request.resolver_match.url_name %}active-link{% endif %}">
+                    <i class="fa-solid fa-clock-rotate-left w-5 text-center text-orange-500"></i> <span class="item-text nav-text">İşlem Geçmişi</span>
+                </a>
+                <a href="{% url 'backoffice:user_log_list' %}" class="menu-item flex items-center gap-3 px-4 py-2.5 rounded-lg hover:bg-hover transition-all text-sm text-primary">
+                    <i class="fa-solid fa-shoe-prints w-5 text-center text-muted"></i> <span class="item-text nav-text">Kullanıcı Logları</span>
+                </a>
+                <a href="{% url 'backoffice:system_errors' %}" class="flex items-center gap-3 px-3 py-2.5 rounded-md hover:bg-hover text-sm font-medium text-red-500 transition-colors">
+                    <i class="fa-solid fa-bug w-4 text-center"></i> Sistem Hataları
+                </a>
+                {% endif %}
+            </div>
+        </div>
+
+        {% if request.user.role == 'admin' %}
+        <div class="menu-section mb-2">
+            <button onclick="toggleSidebarAccordion('acc-kurumsal', this)" title="Kurumsal" class="w-full flex items-center justify-between px-2 py-2 hover:bg-hover transition-colors rounded-lg text-muted hover:text-primary group border border-transparent focus:outline-none">
+                <div class="flex items-center gap-3">
+                    <i class="fa-solid fa-sitemap section-icon text-lg w-6 text-center group-hover:text-accent transition-colors"></i>
+                    <span class="font-extrabold uppercase tracking-widest text-[11px] nav-text mt-0.5">Kurumsal</span>
+                </div>
+                <i class="fa-solid fa-chevron-down chevron-icon text-[10px] transition-transform duration-300"></i>
+            </button>
+            <div id="acc-kurumsal" class="accordion-content space-y-1 mt-1">
+                <a href="{% url 'backoffice:user_list' %}" title="Kullanıcılar" class="menu-item flex items-center gap-3 px-4 py-2.5 rounded-lg hover:bg-hover transition-all text-sm text-primary {% if 'user' in request.resolver_match.url_name %}active-link{% endif %}">
+                    <i class="fa-solid fa-users w-5 text-center text-muted"></i> <span class="item-text nav-text">Kullanıcılar</span>
+                </a>
+                <a href="{% url 'backoffice:department_list' %}" title="Departmanlar" class="menu-item flex items-center gap-3 px-4 py-2.5 rounded-lg hover:bg-hover transition-all text-sm text-primary {% if 'department' in request.resolver_match.url_name %}active-link{% endif %}">
+                    <i class="fa-solid fa-building w-5 text-center text-muted"></i> <span class="item-text nav-text">Departmanlar</span>
+                </a>
+                <a href="{% url 'backoffice:permission_manager' %}" title="Yetki ve Rol" class="menu-item flex items-center gap-3 px-4 py-2.5 rounded-lg hover:bg-hover transition-all text-sm text-primary {% if 'permission' in request.resolver_match.url_name %}active-link{% endif %}">
+                    <i class="fa-solid fa-user-shield w-5 text-center text-accent"></i> <span class="item-text nav-text">Yetki ve Rol</span>
+                </a>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if request.user.role == 'admin' or perms.chats.view_chatsession or perms.bookcase.view_userfile or perms.gems.view_gem or perms.rag.view_qapair or perms.backoffice.add_bulkimporttask %}
+        <div class="menu-section mb-2">
+            <button onclick="toggleSidebarAccordion('acc-sistem', this)" title="Sistem & AI" class="w-full flex items-center justify-between px-2 py-2 hover:bg-hover transition-colors rounded-lg text-muted hover:text-primary group border border-transparent focus:outline-none">
+                <div class="flex items-center gap-3">
+                    <i class="fa-solid fa-server section-icon text-lg w-6 text-center group-hover:text-accent transition-colors"></i>
+                    <span class="font-extrabold uppercase tracking-widest text-[11px] nav-text mt-0.5">Sistem & AI</span>
+                </div>
+                <i class="fa-solid fa-chevron-down chevron-icon text-[10px] transition-transform duration-300"></i>
+            </button>
+            <div id="acc-sistem" class="accordion-content space-y-1 mt-1">
+                
+                {% if request.user.role == 'admin' or perms.chats.view_chatsession %}
+                <a href="{% url 'backoffice:chat_list' %}" title="Sohbet Kayıtları" class="menu-item flex items-center gap-3 px-4 py-2.5 rounded-lg hover:bg-hover transition-all text-sm text-primary {% if 'chat' in request.resolver_match.url_name %}active-link{% endif %}">
+                    <i class="fa-solid fa-comments w-5 text-center text-muted"></i> <span class="item-text nav-text">Sohbet Kayıtları</span>
+                </a>
+                {% endif %}
+                
+                {% if request.user.role == 'admin' or perms.bookcase.view_userfile %}
+                <a href="{% url 'backoffice:library_list' %}" title="Kullanıcı Dosyaları" class="menu-item flex items-center gap-3 px-4 py-2.5 rounded-lg hover:bg-hover transition-all text-sm text-primary {% if 'library' in request.resolver_match.url_name %}active-link{% endif %}">
+                    <i class="fa-solid fa-folder-open w-5 text-center text-muted"></i> <span class="item-text nav-text">Kullanıcı Dosyaları</span>
+                </a>
+                {% endif %}
+                
+                {% if request.user.role == 'admin' or perms.gems.view_gem %}
+                <a href="{% url 'backoffice:gem_list' %}" title="Asistanlar" class="menu-item flex items-center gap-3 px-4 py-2.5 rounded-lg hover:bg-hover transition-all text-sm text-primary {% if 'gem' in request.resolver_match.url_name %}active-link{% endif %}">
+                    <i class="fa-solid fa-brain w-5 text-center text-muted"></i> <span class="item-text nav-text">Asistanlar</span>
+                </a>
+                {% endif %}
+
+                {% if request.user.role == 'admin' or request.user.role == 'developer' or request.user.is_superuser %}
+                <a href="{% url 'backoffice:prompt_list' %}" title="Prompt Şablonları" class="menu-item flex items-center gap-3 px-4 py-2.5 rounded-lg hover:bg-hover transition-all text-sm text-primary {% if 'prompt' in request.resolver_match.url_name %}active-link{% endif %}">
+                    <i class="fa-solid fa-wand-magic-sparkles w-5 text-center text-muted"></i> <span class="item-text nav-text">Prompt Şablonları</span>
+                </a>
+                {% endif %}
+                
+                {% if request.user.role == 'admin' or perms.rag.view_qapair %}
+                <a href="{% url 'backoffice:qa_list' %}" title="Bilgi Bankası" class="menu-item flex items-center gap-3 px-4 py-2.5 rounded-lg hover:bg-hover transition-all text-sm text-primary {% if 'qa' in request.resolver_match.url_name %}active-link{% endif %}">
+                    <i class="fa-solid fa-graduation-cap w-5 text-center text-muted"></i> <span class="item-text nav-text">Bilgi Bankası</span>
+                </a>
+                {% endif %}
+
+                {% if request.user.role == 'admin' or perms.backoffice.add_bulkimporttask %}
+                <a href="{% url 'backoffice:bulk_import_list' %}" title="Toplu İçe Aktar" class="menu-item flex items-center gap-3 px-4 py-2.5 rounded-lg hover:bg-hover transition-all text-sm text-primary {% if 'import' in request.resolver_match.url_name %}active-link{% endif %}">
+                    <i class="fa-solid fa-file-import w-5 text-center text-accent"></i> <span class="item-text nav-text">Toplu İçe Aktar</span>
+                </a>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+        
+        {% if request.user.role == 'admin' or perms.support.view_ticket %}
+        <div class="menu-section mb-2">
+            <button onclick="toggleSidebarAccordion('acc-destek', this)" title="Destek Talepleri" class="w-full flex items-center justify-between px-2 py-2 hover:bg-hover transition-colors rounded-lg text-muted hover:text-primary group border border-transparent focus:outline-none">
+                <div class="flex items-center gap-3">
+                    <i class="fa-solid fa-life-ring section-icon text-lg w-6 text-center group-hover:text-accent transition-colors"></i>
+                    <span class="font-extrabold uppercase tracking-widest text-[11px] nav-text mt-0.5">Destek</span>
+                </div>
+                <i class="fa-solid fa-chevron-down chevron-icon text-[10px] transition-transform duration-300"></i>
+            </button>
+            <div id="acc-destek" class="accordion-content space-y-1 mt-1">
+                <a href="{% url 'backoffice:ticket_list' %}" title="Destek Talepleri" class="menu-item flex items-center gap-3 px-4 py-2.5 rounded-lg hover:bg-hover transition-all text-sm text-primary {% if 'ticket' in request.resolver_match.url_name %}active-link{% endif %}">
+                    <i class="fa-solid fa-headset w-5 text-center text-muted"></i> <span class="item-text nav-text">Destek Talepleri</span>
+                </a>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if request.user.role == 'admin' %}
+        <div class="menu-section mb-2">
+            <button onclick="toggleSidebarAccordion('acc-arayuz', this)" title="Arayüz Yönetimi" class="w-full flex items-center justify-between px-2 py-2 hover:bg-hover transition-colors rounded-lg text-muted hover:text-primary group border border-transparent focus:outline-none">
+                <div class="flex items-center gap-3">
+                    <i class="fa-solid fa-paint-roller section-icon text-lg w-6 text-center group-hover:text-accent transition-colors"></i>
+                    <span class="font-extrabold uppercase tracking-widest text-[11px] nav-text mt-0.5">Arayüz Yönetimi</span>
+                </div>
+                <i class="fa-solid fa-chevron-down chevron-icon text-[10px] transition-transform duration-300"></i>
+            </button>
+            <div id="acc-arayuz" class="accordion-content space-y-1 mt-1">
+                <a href="{% url 'backoffice:site_settings' %}" title="Genel Ayarlar" class="menu-item flex items-center gap-3 px-4 py-2.5 rounded-lg hover:bg-hover transition-all text-sm text-primary {% if 'settings' in request.resolver_match.url_name %}active-link{% endif %}">
+                    <i class="fa-solid fa-sliders w-5 text-center text-muted"></i> <span class="item-text nav-text">Genel Ayarlar</span>
+                </a>
+                <a href="{% url 'backoffice:theme_list' %}" title="Temalar" class="menu-item flex items-center gap-3 px-4 py-2.5 rounded-lg hover:bg-hover transition-all text-sm text-primary {% if 'theme' in request.resolver_match.url_name %}active-link{% endif %}">
+                    <i class="fa-solid fa-palette w-5 text-center text-muted"></i> <span class="item-text nav-text">Temalar</span>
+                </a>
+                <a href="{% url 'backoffice:font_list' %}" title="Fontlar" class="menu-item flex items-center gap-3 px-4 py-2.5 rounded-lg hover:bg-hover transition-all text-sm text-primary {% if 'font' in request.resolver_match.url_name %}active-link{% endif %}">
+                    <i class="fa-solid fa-font w-5 text-center text-muted"></i> <span class="item-text nav-text">Fontlar</span>
+                </a>
+            </div>
+        </div>
+        {% endif %}
+
+    </nav>
+
+    <div class="bottom-section p-4 border-t border-borderline bg-main/50 shrink-0">
+        <a href="/" title="Portala Dön" class="bottom-btn flex items-center justify-center gap-2 w-full py-3 bg-hover hover:bg-panel border border-borderline rounded-xl text-sm font-bold hover:text-accent transition-colors shadow-sm">
+            <i class="fa-solid fa-arrow-right-from-bracket text-muted"></i> <span class="nav-text portala-don-text">Portala Dön</span>
+        </a>
+    </div>
+</aside>
+<script>
+    {
+        const section = document.querySelector('#sidebar .active-link')?.closest('.menu-section');
+        section?.querySelector('.accordion-content')?.classList.add('open');
+        section?.querySelector('.chevron-icon')?.classList.add('open');
+        if (document.documentElement.classList.contains('sidebar-collapsed')) {
+            document.getElementById('desktop-toggle-icon')?.classList.replace('fa-bars-staggered', 'fa-bars');
+        }
+    }
+</script>

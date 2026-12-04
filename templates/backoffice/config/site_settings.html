@@ -1,0 +1,124 @@
+{% extends 'backoffice/base.html' %}
+{% load static %}
+
+{% block title %}Genel Site Ayarları{% endblock %}
+{% block header_title %}Genel Site Ayarları{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto animate-fade-in">
+    <div class="bg-panel border border-borderline rounded-2xl shadow-sm overflow-hidden">
+        
+        <div class="p-6 border-b border-borderline bg-main/30 flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center text-accent">
+                <i class="fa-solid fa-sliders text-xl"></i>
+            </div>
+            <div>
+                <h3 class="text-lg font-bold text-primary">Kurumsal Kimlik & Ayarlar</h3>
+                <p class="text-sm text-muted">Portalın isim, logo ve alt metin gibi temel yapılandırmalarını buradan değiştirebilirsiniz.</p>
+            </div>
+        </div>
+
+        <div class="p-6 md:p-8">
+            <form method="POST" enctype="multipart/form-data" class="space-y-6">
+                {% csrf_token %}
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-bold text-muted mb-2 uppercase tracking-widest">{{ form.company_name.label }}</label>
+                            {{ form.company_name }}
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-[10px] font-bold text-muted mb-2 uppercase tracking-widest">{{ form.portal_name_p1.label }}</label>
+                                {{ form.portal_name_p1 }}
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-muted mb-2 uppercase tracking-widest">{{ form.portal_name_p2.label }}</label>
+                                {{ form.portal_name_p2 }}
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-[10px] font-bold text-muted mb-2 uppercase tracking-widest">{{ form.backoffice_name_p1.label }}</label>
+                                {{ form.backoffice_name_p1 }}
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-muted mb-2 uppercase tracking-widest">{{ form.backoffice_name_p2.label }}</label>
+                                {{ form.backoffice_name_p2 }}
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-muted mb-2 uppercase tracking-widest">{{ form.portal_title.label }}</label>
+                            {{ form.portal_title }}
+                        </div>
+                        
+                        <div>
+                            <label class="block text-xs font-bold text-muted mb-2 uppercase tracking-widest">{{ form.welcome_text.label }}</label>
+                            {{ form.welcome_text }}
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-muted mb-2 uppercase tracking-widest">{{ form.footer_text.label }}</label>
+                            {{ form.footer_text }}
+                        </div>
+                    </div>
+
+                    <div class="space-y-6 bg-main/50 p-5 rounded-xl border border-borderline/50">
+                        <div>
+                            <label class="block text-xs font-bold text-muted mb-2 uppercase tracking-widest">{{ form.logo_image.label }}</label>
+                            {% if site_config.logo_image %}
+                                <div class="mb-3 p-3 bg-panel border border-borderline rounded-lg inline-block">
+                                    <img src="{{ site_config.logo_image.url }}" alt="Mevcut Logo" class="h-12 min-w-[60px] object-contain nav-text" style="filter: var(--logo-filter, none);">
+                                </div>
+                            {% endif %}
+                            {{ form.logo_image }}
+                            <div class="flex flex-col gap-1 mt-2">
+                                <p class="text-[11px] text-muted"><i class="fa-solid fa-circle-info text-accent mr-1"></i> Desteklenen formatlar: <b>SVG, PNG, JPG</b> (Maks: 2MB)</p>
+                                <p class="text-[11px] text-muted opacity-80">Önerilen: Şeffaf arka planlı vektörel SVG</p>
+                            </div>
+                        </div>
+
+                        <div class="h-px w-full bg-borderline/50"></div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-muted mb-2 uppercase tracking-widest">{{ form.favicon_image.label }}</label>
+                            {% if site_config.favicon_image %}
+                                <div class="mb-3 p-2 bg-panel border border-borderline rounded-lg inline-block">
+                                    <img src="{{ site_config.favicon_image.url }}" alt="Mevcut Favicon" class="h-8 w-8 object-contain">
+                                </div>
+                            {% endif %}
+                            {{ form.favicon_image }}
+                            <div class="flex flex-col gap-1 mt-2">
+                                <p class="text-[11px] text-muted"><i class="fa-solid fa-circle-info text-accent mr-1"></i> Desteklenen formatlar: <b>SVG, PNG, ICO</b> (Maks: 1MB)</p>
+                                <p class="text-[11px] text-muted opacity-80">Önerilen: 512x512px Kare PNG</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {% if form.errors %}
+                <div class="p-4 bg-red-500/10 border border-red-500/20 rounded-xl">
+                    <p class="text-sm font-bold text-red-500 mb-2"><i class="fa-solid fa-triangle-exclamation mr-2"></i> Lütfen hataları düzeltin:</p>
+                    <ul class="list-disc list-inside text-xs text-red-500/80">
+                        {% for field in form %}
+                            {% for error in field.errors %}
+                                <li>{{ field.label }}: {{ error }}</li>
+                            {% endfor %}
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
+
+                <div class="pt-6 border-t border-borderline flex justify-end">
+                    <button type="submit" class="px-6 py-3 bg-accent hover:bg-accentHover text-onAccent font-bold rounded-xl transition-all shadow-lg hover:shadow-accent/25 active:scale-95 flex items-center gap-2">
+                        <i class="fa-solid fa-floppy-disk"></i> Ayarları Kaydet
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

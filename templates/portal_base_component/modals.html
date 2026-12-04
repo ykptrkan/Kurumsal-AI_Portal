@@ -1,0 +1,82 @@
+<div id="portal-ticket-modal" class="hidden fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4">
+    <div class="bg-panel border border-borderline w-full max-w-md rounded-xl shadow-2xl p-6 relative">
+        <button onclick="togglePortalTicketModal()" class="absolute top-4 right-4 text-muted hover:text-primary transition-colors"><i class="fa-solid fa-xmark text-lg"></i></button>
+        <div class="mb-6"><h3 class="text-xl font-semibold text-primary">Destek Talebi</h3></div>
+        <form id="portal-ticket-form" onsubmit="submitPortalTicket(event)">
+            {% csrf_token %}
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-muted mb-1.5">Konu</label>
+                    <select id="portal-ticket-subject" required class="w-full bg-main border border-borderline rounded-lg px-3 py-2.5 text-sm text-primary focus:outline-none focus:border-muted">
+                        <option value="Teknik Sorun">Sistemsel Hata</option>
+                        <option value="Model (Gem) İsteği">Yeni Asistan İsteği</option>
+                        <option value="Diğer">Diğer</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-muted mb-1.5">Mesajınız</label>
+                    <textarea id="portal-ticket-message" required rows="4" class="w-full bg-main border border-borderline rounded-lg px-3 py-2 text-sm text-primary focus:outline-none focus:border-muted resize-none"></textarea>
+                </div>
+                <button type="submit" id="portal-ticket-submit-btn" class="w-full bg-primary text-main font-semibold py-2.5 text-sm rounded-lg hover:opacity-90 transition-opacity">Talebi Gönder</button>
+                <div id="portal-ticket-feedback" class="hidden text-center text-sm font-medium p-3 rounded-lg mt-3"></div>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% if active_session %}
+<div id="gem-modal" class="hidden fixed inset-0 z-[100] items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+    <div class="bg-panel w-full max-w-md rounded-2xl border border-borderline shadow-2xl overflow-hidden transition-opacity">
+        <div class="p-4 border-b border-borderline flex justify-between items-center bg-hover">
+            <h3 class="font-bold text-lg text-primary"><i class="fa-solid fa-wand-magic-sparkles text-accent mr-2"></i>Asistan Seçin</h3>
+            <button onclick="toggleGemModal()" class="text-muted hover:text-primary transition-colors"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="p-4 max-h-[60vh] overflow-y-auto no-scrollbar space-y-2">
+            {% for gem in all_gems %}
+            <button onclick="changeGemAjax('{{ active_session.id }}', '{{ gem.id }}'); toggleGemModal();" 
+                    class="w-full flex items-center gap-4 p-3 rounded-xl transition-all text-left group border 
+                    {% if gem == active_session.gem %}bg-accent/10 border-accent/40 shadow-inner{% else %}bg-transparent border-transparent hover:bg-hover hover:border-borderline{% endif %}">
+                <div class="w-10 h-10 rounded-lg bg-main flex items-center justify-center group-hover:scale-110 transition-transform shrink-0 {% if gem == active_session.gem %}text-accent{% else %}text-muted{% endif %}">
+                    <i class="{{ gem.icon|default:'fa-solid fa-robot' }} text-lg"></i>
+                </div>
+                <div class="flex-1 min-w-0">
+                    <div class="flex items-center gap-2">
+                        <p class="text-sm font-bold text-primary group-hover:text-accent transition-colors">{{ gem.name }}</p>
+                        {% if gem == active_session.gem %}
+                            <span class="bg-accent/20 text-accent text-[9px] px-1.5 py-0.5 rounded font-black uppercase tracking-tighter">Aktif</span>
+                        {% endif %}
+                    </div>
+                    <p class="text-xs text-muted line-clamp-1">{{ gem.description }}</p>
+                </div>
+                {% if gem == active_session.gem %}
+                    <i class="fa-solid fa-circle-check text-accent text-sm ml-auto"></i>
+                {% endif %}
+            </button>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% if messages %}
+    {% for message in messages %}
+        {% if 'error' in message.tags %}
+        <div id="unauthorized-modal" class="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-4">
+            <div class="bg-panel w-full max-w-sm rounded-xl border border-borderline shadow-xl overflow-hidden">
+                <div class="p-6 text-center">
+                    <div class="w-16 h-16 bg-red-500/10 text-red-500 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <i class="fa-solid fa-hand text-3xl"></i>
+                    </div>
+                    <h3 class="font-bold text-xl text-primary mb-2">Yetkisiz Erişim</h3>
+                    <p class="text-sm text-muted mb-6">{{ message }}</p>
+                    <button onclick="document.getElementById('unauthorized-modal').remove()" class="w-full py-2.5 bg-hover text-primary rounded-lg font-medium hover:bg-borderline transition-colors">
+                        Kapat
+                    </button>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <script>document.addEventListener('DOMContentLoaded', function() { showToast("{{ message|escapejs }}"); });</script>
+        {% endif %}
+    {% endfor %}
+{% endif %}

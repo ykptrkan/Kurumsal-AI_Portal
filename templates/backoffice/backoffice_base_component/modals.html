@@ -1,0 +1,19 @@
+<!-- Sağ Alttan Çıkan Bildirim Kutusu (Toast) -->
+<div id="toast-container" class="fixed bottom-6 right-6 z-[9999] flex flex-col gap-3 pointer-events-none"></div>
+
+<!-- Promise Tabanlı Sistem Geneli Onay Modalı -->
+<div id="custom-confirm-modal" class="hidden fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 transition-opacity">
+    <div class="bg-panel border border-borderline w-full max-w-sm rounded-3xl shadow-2xl overflow-hidden animate-fade-in">
+        <div class="p-8 text-center">
+            <div class="w-20 h-20 bg-red-500/10 text-red-500 rounded-full flex items-center justify-center mx-auto mb-5 border border-red-500/20">
+                <i class="fa-solid fa-triangle-exclamation text-4xl"></i>
+            </div>
+            <h3 class="font-bold text-xl text-primary mb-3">Onay Gerekli</h3>
+            <p id="custom-confirm-message" class="text-sm text-muted mb-8 leading-relaxed">Bu işlemi yapmak istediğinize emin misiniz?</p>
+            <div class="flex items-center gap-3">
+                <button id="custom-confirm-cancel" class="flex-1 py-3 bg-hover hover:bg-main text-primary border border-borderline rounded-xl font-bold transition-all active:scale-95 text-sm">İptal</button>
+                <button id="custom-confirm-ok" class="flex-1 py-3 bg-red-500 hover:bg-red-600 text-white rounded-xl font-bold transition-all active:scale-95 text-sm">Onaylıyorum</button>
+            </div>
+        </div>
+    </div>
+</div>

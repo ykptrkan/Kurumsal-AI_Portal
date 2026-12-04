@@ -1,0 +1,55 @@
+{% load static %}
+
+<script src="{% static 'vendor/dompurify/purify.min.js' %}"></script>
+<script src="{% static 'vendor/marked/marked.min.js' %}"></script>
+<link rel="stylesheet" href="{% static 'vendor/highlight/github-dark.css' %}">
+<script src="{% static 'vendor/highlight/highlight.min.js' %}"></script>
+
+<style>
+    /* Temel Markdown Düzenlemeleri - Mobilde Taşmayı Engelleme Odaklı */
+    .markdown-content p { margin: 0 0 0.4rem 0 !important; line-height: 1.5 !important; word-break: break-word; }
+    .markdown-content p:first-child { margin-top: 0 !important; }
+    .markdown-content p:last-child { margin-bottom: 0 !important; }
+    .markdown-content ul, .markdown-content ol { margin: 0 0 0.4rem 0 !important; padding-left: 1.2rem !important; }
+    .markdown-content li { margin-bottom: 0.15rem !important; word-break: break-word; }
+    .markdown-content h1, .markdown-content h2, .markdown-content h3 { margin: 0.8rem 0 0.3rem 0 !important; font-weight: 600 !important; color: #f8fafc !important; }
+    .markdown-content { white-space: normal !important; overflow-wrap: break-word !important; }
+    .markdown-content p:empty, .markdown-content p br:only-child { display: none !important; }
+    .markdown-content table { width: 100%; border-collapse: collapse; margin: 0.5rem 0; font-size: 0.85rem; display: block; overflow-x: auto; white-space: nowrap; }
+    .markdown-content th, .markdown-content td { border: 1px solid var(--border-line); padding: 6px 10px; text-align: left; }
+    .markdown-content th { background: rgba(255,255,255,0.05); }
+    
+    /* Gelişmiş Kod Bloğu (Mobilde Taşmayan) */
+    .code-wrapper { background: #0d0d0d; border-radius: 0.75rem; border: 1px solid var(--border-line); overflow: hidden; margin: 1rem 0; width: 100%; max-width: 100%; }
+    .code-header { display: flex; align-items: center; justify-content: space-between; padding: 0.5rem 0.75rem; background: var(--main); border-bottom: 1px solid var(--border-line); user-select: none; }
+    .code-body { padding: 0.75rem; overflow-x: auto; background: transparent; max-width: 100%; -webkit-overflow-scrolling: touch; }
+    .code-wrapper pre { background: transparent !important; padding: 0 !important; margin: 0 !important; border: none !important; }
+    
+    .custom-scrollbar::-webkit-scrollbar { width: 4px; height: 4px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: #444; border-radius: 10px; }
+    
+    /* Yeni Düşünme Animasyonu */
+    .typing-indicator { display: flex; gap: 4px; align-items: center; height: 20px; }
+    .typing-dot { width: 5px; height: 5px; border-radius: 50%; background-color: var(--accent); animation: typingPulse 1.4s infinite ease-in-out; }
+    .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+    .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+    @keyframes typingPulse { 0%, 80%, 100% { transform: scale(0); opacity: 0.5; } 40% { transform: scale(1); opacity: 1; } }
+
+    .drag-over { border: 2px dashed var(--accent) !important; background: rgba(99, 102, 241, 0.05) !important; }
+
+    @keyframes safeFadeIn { from { opacity: 0; } to { opacity: 1; } }
+    .safe-fade-in { animation: safeFadeIn 0.4s ease-in forwards; }
+
+    /* SESLE YAZMA EFEKTİ */
+    @keyframes pulse-ring {
+        0% { transform: scale(0.8); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+        70% { transform: scale(1); box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+        100% { transform: scale(0.8); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+    .mic-recording {
+        color: #ef4444 !important;
+        animation: pulse-ring 2s infinite;
+        border-radius: 50%;
+    }
+</style>

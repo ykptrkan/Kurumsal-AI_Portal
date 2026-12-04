@@ -1,0 +1,111 @@
+<div id="tab-content-qa" class="block animate-fade-in">
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+        <div class="relative w-full sm:w-72 shrink-0">
+            <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-muted"></i>
+            <input type="text" id="qaSearchInput" onkeyup="filterQATable()" placeholder="Soru veya cevaplarda ara..." class="w-full bg-panel border border-borderline rounded-xl pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:border-accent transition-colors text-primary shadow-sm">
+        </div>
+        
+        <div class="flex flex-wrap items-center gap-3 w-full sm:w-auto">
+            <button id="bulkDeleteBtn" onclick="executeBulkDelete()" class="hidden flex-1 sm:flex-none justify-center bg-red-500 hover:bg-red-600 text-white px-5 py-2.5 rounded-xl text-sm font-bold shadow-lg transition-transform active:scale-95 items-center gap-2 animate-fade-in">
+                <i class="fa-solid fa-trash-can"></i> <span id="bulkDeleteCount">0</span> Seçili Veriyi Sil
+            </button>
+
+            <button onclick="openQaModal(null, 'add')" class="flex-1 sm:flex-none justify-center bg-accent hover:bg-accentHover text-onAccent px-5 py-2.5 rounded-xl text-sm font-bold shadow-lg transition-transform active:scale-95 flex items-center gap-2">
+                <i class="fa-solid fa-plus"></i> Soru Ekle
+            </button>
+        </div>
+    </div>
+
+    <div class="space-y-4">
+        {% for gem in gems %}
+        <div class="bg-panel border border-borderline rounded-2xl overflow-hidden shadow-sm">
+            <button onclick="toggleQaAccordion('acc-{{ gem.id }}', 'icon-{{ gem.id }}')" class="w-full px-6 py-4 flex justify-between items-center bg-hover focus:outline-none transition-colors">
+                <div class="flex items-center gap-3">
+                    <i class="{{ gem.icon|default:'fa-solid fa-robot' }} text-accent text-xl w-8 text-center shrink-0"></i>
+                    <div class="text-left">
+                        <span class="font-bold text-primary block truncate">{{ gem.name }}</span>
+                        <span class="text-[10px] text-muted">{{ gem.api_provider|upper }} Modeli</span>
+                    </div>
+                </div>
+                <div class="flex items-center gap-4 shrink-0">
+                    <span class="bg-accent/10 text-accent text-[11px] font-bold px-3 py-1 rounded-full border border-accent/20">
+                        {{ gem.qa_pairs.count }} Soru
+                    </span>
+                    <i id="icon-{{ gem.id }}" class="fa-solid fa-chevron-down text-muted transition-transform duration-300"></i>
+                </div>
+            </button>
+
+            <div id="acc-{{ gem.id }}" class="hidden border-t border-borderline">
+                {% if gem.qa_pairs.exists %}
+                <div class="w-full overflow-x-auto max-h-[500px] custom-scrollbar">
+                    <table class="w-full min-w-max text-left relative" id="table-{{ gem.id }}">
+                        <thead class="bg-main/90 backdrop-blur-sm border-b border-borderline sticky top-0 z-10">
+                            <tr>
+                                <th class="p-4 w-12 text-center whitespace-nowrap">
+                                    <input type="checkbox" onchange="toggleSelectAll(this, 'table-{{ gem.id }}')" class="rounded border-borderline bg-panel text-accent focus:ring-accent w-4 h-4 cursor-pointer">
+                                </th>
+                                <th class="p-4 text-xs font-bold uppercase text-muted w-1/3 whitespace-nowrap">Soru</th>
+                                <th class="p-4 text-xs font-bold uppercase text-muted w-1/2 whitespace-nowrap">Öğretilen Cevap</th>
+                                <th class="p-4 text-xs font-bold uppercase text-muted text-right whitespace-nowrap">İşlem</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-borderline">
+                            {% for qa in gem.qa_pairs.all reversed %}
+                            <tr class="hover:bg-hover/50 transition-colors qa-row-item">
+                                <td class="p-4 text-center align-top pt-5">
+                                    <input type="checkbox" value="{{ qa.id }}" onchange="updateBulkDeleteBtn()" class="qa-checkbox rounded border-borderline bg-panel text-accent focus:ring-accent w-4 h-4 cursor-pointer">
+                                </td>
+                                <td class="p-4 align-top">
+                                    <p class="text-sm text-primary font-medium qa-search-target max-w-sm whitespace-normal" title="{{ qa.question }}">{{ qa.question }}</p>
+                                </td>
+                                <td class="p-4 align-top">
+                                    <p class="text-sm text-muted line-clamp-3 qa-search-target max-w-md whitespace-normal" title="{{ qa.answer }}">{{ qa.answer }}</p>
+                                    
+                                    {% if qa.image_path or qa.page_number %}
+                                    <div class="flex flex-wrap items-center gap-2 mt-2">
+                                        {% if qa.image_path %}
+                                        <a href="/media/{{ qa.image_path }}" target="_blank" class="inline-flex items-center gap-1.5 text-[10px] font-bold text-accent bg-accent/10 px-2 py-1 rounded-md border border-accent/20 hover:bg-accent/20 transition-colors" title="Görsel Referansı">
+                                            <i class="fa-solid fa-image"></i> Görseli Aç
+                                        </a>
+                                        {% endif %}
+                                        {% if qa.page_number %}
+                                        <span class="inline-flex items-center gap-1 text-[10px] font-bold text-muted bg-main px-2 py-1 rounded-md border border-borderline" title="Kaynak Sayfa">
+                                            <i class="fa-regular fa-file-lines"></i> Sayfa {{ qa.page_number }}
+                                        </span>
+                                        {% endif %}
+                                    </div>
+                                    {% endif %}
+                                </td>
+                                <td class="p-4 text-right align-top flex justify-end gap-3 mt-1 whitespace-nowrap">
+                                    <button 
+                                        data-id="{{ qa.id }}" data-gem="{{ gem.id }}" data-question="{{ qa.question|escapejs }}" data-answer="{{ qa.answer|escapejs }}"
+                                        onclick="openQaModal(this, 'edit')" 
+                                        class="text-accent hover:text-accentHover text-sm font-bold flex items-center gap-1 transition-colors p-2 rounded-lg hover:bg-accent/10" title="Düzenle">
+                                        <i class="fa-solid fa-pen"></i>
+                                    </button>
+                                    
+                                    <button onclick="executeAjaxAction(event, '{% url 'backoffice:qa_delete' qa.id %}', '{{ csrf_token }}', '{% if request.user.role == 'admin' %}Bu soru-cevap çiftini kalıcı olarak silmek istediğinize emin misiniz?{% else %}Bu verinin SİLİNMESİ için Admin onayına talep göndermek istediğinize emin misiniz?{% endif %}', this)" class="text-red-500/70 hover:text-red-500 text-sm font-bold flex items-center gap-1 transition-colors p-2 rounded-lg hover:bg-red-500/10" title="{% if request.user.role == 'admin' %}Sil{% else %}Sil (Onay){% endif %}">
+                                        {% if request.user.role == 'admin' %}<i class="fa-solid fa-trash-can"></i>{% else %}<i class="fa-solid fa-paper-plane"></i>{% endif %}
+                                    </button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="p-8 text-center text-muted bg-main/30">
+                    <i class="fa-solid fa-folder-open text-3xl mb-2 opacity-50"></i>
+                    <p class="text-sm">Bu asistan için henüz üretilmiş bir eğitim verisi bulunmuyor.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% empty %}
+        <div class="p-8 text-center text-muted bg-panel border border-borderline rounded-2xl">
+            <i class="fa-solid fa-robot text-3xl mb-2 opacity-50"></i>
+            <p class="text-sm">Sisteme kayıtlı asistan bulunamadı.</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>

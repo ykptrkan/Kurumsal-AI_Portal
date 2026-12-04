@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block title %}Sistem Hatası - 500{% endblock %}
+
+{% block content %}
+<div class="flex-1 flex flex-col items-center justify-center h-[100dvh] relative px-4 bg-main w-full">
+    <div class="w-full max-w-md flex flex-col items-center text-center mt-[-10vh]">
+        
+        <div class="w-20 h-20 md:w-24 md:h-24 bg-orange-500/10 border border-orange-500/20 rounded-2xl md:rounded-3xl flex items-center justify-center mb-6 shadow-xl">
+            <i class="fa-solid fa-server text-4xl md:text-5xl text-orange-500 opacity-80"></i>
+        </div>
+        
+        <h1 class="text-6xl md:text-7xl font-black text-primary mb-2 tracking-tighter">500</h1>
+        <h2 class="text-lg md:text-xl font-bold text-primary mb-4">Sunucu Hatası</h2>
+        <p class="text-xs md:text-sm text-muted mb-8 leading-relaxed px-4 md:px-0">Sistemde beklenmeyen bir hata oluştu. Teknik ekibimiz durumdan haberdar edildi. Lütfen sayfayı yenilemeyi deneyin veya daha sonra tekrar gelin.</p>
+        
+        <div class="flex flex-col sm:flex-row justify-center gap-3 md:gap-4 w-full sm:w-auto px-4 md:px-0">
+            <button onclick="location.reload()" class="w-full sm:w-auto justify-center px-6 py-3 bg-panel border border-borderline hover:bg-hover text-primary rounded-xl font-medium transition-all shadow-sm active:scale-95 flex items-center gap-2">
+                <i class="fa-solid fa-rotate-right text-sm"></i>
+                Yenile
+            </button>
+            <a href="{% url 'chats:chat_room' %}" class="w-full sm:w-auto justify-center px-6 py-3 bg-accent hover:bg-accentHover text-onAccent rounded-xl font-medium transition-all shadow-lg active:scale-95 flex items-center gap-2">
+                <i class="fa-solid fa-house text-sm"></i>
+                Ana Sayfaya Dön
+            </a>
+        </div>
+        
+    </div>
+</div>
+{% endblock %}

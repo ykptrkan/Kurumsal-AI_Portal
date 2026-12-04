@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block title %}Yetkisiz Erişim - 403{% endblock %}
+
+{% block content %}
+<div class="flex-1 flex flex-col items-center justify-center h-[100dvh] relative px-4 bg-main w-full">
+    <div class="w-full max-w-md flex flex-col items-center text-center mt-[-10vh]">
+        
+        <div class="w-20 h-20 md:w-24 md:h-24 bg-red-500/10 border border-red-500/20 rounded-2xl md:rounded-3xl flex items-center justify-center mb-6 shadow-xl">
+            <i class="fa-solid fa-hand text-4xl md:text-5xl text-red-500 opacity-80"></i>
+        </div>
+        
+        <h1 class="text-6xl md:text-7xl font-black text-primary mb-2 tracking-tighter">403</h1>
+        <h2 class="text-lg md:text-xl font-bold text-primary mb-4">Erişim Reddedildi</h2>
+        <p class="text-xs md:text-sm text-muted mb-8 leading-relaxed px-4 md:px-0">Bu sohbete veya sayfaya erişim yetkiniz bulunmamaktadır. Eğer bunun bir hata olduğunu düşünüyorsanız lütfen teknik ekibe bildirin.</p>
+        
+        <div class="flex flex-col sm:flex-row justify-center gap-3 md:gap-4 w-full sm:w-auto px-4 md:px-0">
+            <a href="{% url 'chats:chat_room' %}" class="w-full sm:w-auto justify-center px-6 py-3 bg-panel border border-borderline hover:bg-hover text-primary rounded-xl font-medium transition-all shadow-sm active:scale-95 flex items-center gap-2">
+                <i class="fa-solid fa-arrow-left text-sm"></i>
+                Geri Dön
+            </a>
+            
+            <button onclick="togglePortalTicketModal()" class="w-full sm:w-auto justify-center px-6 py-3 bg-accent hover:bg-accentHover text-onAccent rounded-xl font-medium transition-all shadow-lg active:scale-95 flex items-center gap-2">
+                <i class="fa-regular fa-circle-question text-sm"></i>
+                Destek Talebi
+            </button>
+        </div>
+        
+    </div>
+</div>
+{% endblock %}

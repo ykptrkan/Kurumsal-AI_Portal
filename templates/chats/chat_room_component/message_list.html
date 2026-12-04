@@ -1,0 +1,63 @@
+<div id="drop-zone" class="flex-1 overflow-y-auto p-3 md:p-6 flex flex-col w-full max-w-4xl mx-auto custom-scrollbar relative transition-colors duration-200 pb-32 md:pb-40 break-words">
+    
+    <div id="drop-overlay" class="hidden absolute inset-0 bg-accent/10 border-4 border-dashed border-accent z-50 flex items-center justify-center pointer-events-none rounded-2xl m-4">
+        <div class="text-center">
+            <i class="fa-solid fa-cloud-arrow-up text-6xl text-accent mb-4"></i>
+            <p class="text-xl font-bold text-accent">Dosyayı buraya bırakın</p>
+        </div>
+    </div>
+
+    {% if error %}
+    <div class="bg-red-500/20 border border-red-500 text-red-200 p-4 rounded-lg mt-4 text-sm text-center">
+        {{ error }}
+    </div>
+    {% endif %}
+
+    <div id="message-list" class="flex flex-col gap-6 md:gap-10 w-full pt-4 pb-4">
+        {% for message in chat_messages %}
+            {% if message.sender == 'ai' or message.sender == 'system' %}
+            <div class="flex gap-2 md:gap-4 ai-message group w-full min-w-0">
+                <div class="w-8 h-8 md:w-9 md:h-9 rounded-full bg-accent flex-shrink-0 flex items-center justify-center shadow-lg shadow-accent/20">
+                    <i class="{{ active_session.gem.icon|default:'fa-solid fa-robot' }} text-onAccent text-xs md:text-sm"></i>
+                </div>
+                <div class="flex-1 min-w-0 overflow-hidden">
+                    <textarea class="raw-markdown" style="display:none;">{{ message.content }}</textarea>
+                    <div class="markdown-content prose prose-invert max-w-none text-primary leading-relaxed text-[14px] md:text-[15px] pt-1 break-words"></div>
+                    
+                    <div class="flex items-center gap-2 mt-2 lg:opacity-0 group-hover:opacity-100 transition-opacity">
+                        <button onclick="copyMessage(this)" class="text-muted hover:text-accent p-1.5 rounded-lg hover:bg-hover transition-colors" title="Mesajı Kopyala">
+                            <i class="fa-regular fa-copy text-xs"></i>
+                        </button>
+                        <button onclick="toggleStar('{{ message.id }}', this)" class="star-btn p-1.5 rounded-lg hover:bg-hover transition-colors {% if message.is_starred %}text-yellow-500{% else %}text-muted hover:text-yellow-500{% endif %}" title="Yıldızla">
+                            <i class="{% if message.is_starred %}fa-solid{% else %}fa-regular{% endif %} fa-star text-xs"></i>
+                        </button>
+                        <button onclick="addToMemory('{{ message.id }}', this)" class="memory-btn p-1.5 rounded-lg hover:bg-hover transition-colors text-muted hover:text-emerald-500" title="Kurumsal Hafızaya Ekle">
+                            <i class="fa-solid fa-brain text-xs"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            {% elif message.sender == 'user' %}
+            <div class="flex flex-col items-end gap-1 md:gap-2 user-message w-full group min-w-0">
+                <div class="bg-panel border border-borderline rounded-[22px] rounded-tr-sm px-4 md:px-5 py-2.5 md:py-3 text-primary max-w-[90%] md:max-w-[75%] shadow-sm text-[14px] md:text-[15px] break-words overflow-wrap-anywhere">
+                    {{ message.content|linebreaksbr }}
+                </div>
+                <div class="flex items-center gap-2 lg:opacity-0 group-hover:opacity-100 transition-opacity pr-2">
+                    <button onclick="toggleStar('{{ message.id }}', this)" class="star-btn p-1 rounded-lg hover:bg-hover transition-colors {% if message.is_starred %}text-yellow-500{% else %}text-muted hover:text-yellow-500{% endif %}">
+                        <i class="{% if message.is_starred %}fa-solid{% else %}fa-regular{% endif %} fa-star text-[10px]"></i>
+                    </button>
+                </div>
+            </div>
+            {% endif %}
+        {% empty %}
+            <div id="empty-state" class="flex flex-col items-center justify-center h-full text-muted mt-10 md:mt-20 px-4">
+                <div class="w-16 h-16 md:w-20 md:h-20 bg-accent/10 rounded-2xl md:rounded-3xl flex items-center justify-center mb-6 border border-accent/20">
+                    <i class="{{ active_session.gem.icon|default:'fa-solid fa-sparkles' }} text-3xl md:text-4xl text-accent"></i>
+                </div>
+                <h2 class="text-xl md:text-2xl font-medium text-primary mb-3 text-center break-words">{{ active_session.gem.name }}</h2>
+                <p class="text-xs md:text-sm text-center max-w-md text-muted break-words">{{ active_session.gem.description }}</p>
+            </div>
+        {% endfor %}
+    </div>
+</div>

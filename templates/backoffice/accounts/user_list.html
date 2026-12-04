@@ -1,0 +1,228 @@
+{% extends 'backoffice/base.html' %}
+{% block header_title %}Kullanıcı Yönetimi{% endblock %}
+{% block title %}Kullanıcı Yönetimi{% endblock %}
+
+{% block content %}
+<div class="workspace-toolbar flex justify-between items-center mb-6">
+    <div class="relative w-72">
+        <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-muted"></i>
+        <input type="text" id="searchInput" onkeyup="filterTable()" placeholder="Kullanıcı veya E-posta ara..." class="w-full bg-panel border border-borderline rounded-xl pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:border-accent transition-colors text-primary shadow-sm">
+    </div>
+    <button onclick="openUserModal('add')" class="bg-accent hover:bg-accentHover text-onAccent px-5 py-2.5 rounded-xl text-sm font-bold shadow-lg transition-transform active:scale-95 flex items-center gap-2">
+        <i class="fa-solid fa-user-plus"></i> Yeni Kullanıcı
+    </button>
+</div>
+
+<div class="bg-panel border border-borderline rounded-2xl overflow-x-auto custom-scrollbar shadow-sm w-full">
+    <table class="w-full min-w-max text-left" id="dataTable">
+        <thead class="bg-hover border-b border-borderline">
+            <tr>
+                <th class="p-4 text-xs font-bold uppercase text-muted whitespace-nowrap">Kullanıcı</th>
+                <th class="p-4 text-xs font-bold uppercase text-muted whitespace-nowrap">Statü / Rol</th>
+                <th class="p-4 text-xs font-bold uppercase text-muted whitespace-nowrap">Departman</th>
+                <th class="p-4 text-xs font-bold uppercase text-muted whitespace-nowrap">Durum</th>
+                <th class="p-4 text-xs font-bold uppercase text-muted text-right whitespace-nowrap">İşlem</th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-borderline">
+            {% for u in users %}
+            <tr class="hover:bg-hover/50 transition-colors row-item">
+                <td class="p-4">
+                    <div class="font-bold text-primary flex items-center gap-3 search-target">
+                        <div class="w-8 h-8 rounded-full bg-accent/20 text-accent flex items-center justify-center font-bold text-xs">{{ u.username|make_list|first|upper }}</div>
+                        <div>
+                            <div>{{ u.username }} {% if u.role == 'admin' %}<i class="fa-solid fa-crown text-yellow-500 text-xs ml-1" title="Sistem Yöneticisi"></i>{% endif %}</div>
+                            <div class="text-[11px] text-muted">{{ u.email }}</div>
+                        </div>
+                    </div>
+                </td>
+                
+                <td class="p-4">
+                    {% if u.role == 'admin' %}
+                        <span class="text-[10px] bg-red-500/10 text-red-500 px-2.5 py-1 rounded-md font-bold border border-red-500/20"><i class="fa-solid fa-shield-halved mr-1"></i> ADMIN</span>
+                    {% elif u.role == 'developer' %}
+                        <span class="text-[10px] bg-yellow-500/10 text-yellow-500 px-2.5 py-1 rounded-md font-bold border border-yellow-500/20"><i class="fa-solid fa-code mr-1"></i> DEVELOPER</span>
+                    {% else %}
+                        <span class="text-[10px] bg-slate-500/10 text-slate-400 px-2.5 py-1 rounded-md font-bold border border-slate-500/20"><i class="fa-solid fa-user mr-1"></i> USER</span>
+                    {% endif %}
+                </td>
+
+                <td class="p-4 text-sm text-primary">{{ u.department.name|default:"<span class='text-muted italic'>Atanmamış</span>"|safe }}</td>
+                <td class="p-4">
+                    {% if u.is_active %}
+                        <span class="text-[10px] bg-green-500/10 text-green-500 px-2.5 py-1 rounded-full font-bold border border-green-500/20"><i class="fa-solid fa-check mr-1"></i> AKTİF</span>
+                    {% else %}
+                        <span class="text-[10px] bg-red-500/10 text-red-500 px-2.5 py-1 rounded-full font-bold border border-red-500/20"><i class="fa-solid fa-ban mr-1"></i> PASİF</span>
+                    {% endif %}
+                </td>
+                <td class="p-4 text-right flex justify-end gap-4 mt-1">
+                    <button onclick="openUserModal('edit', '{{ u.id }}', '{{ u.username|escapejs }}', '{{ u.email|escapejs }}', '{{ u.department.id|default:'' }}', '{{ u.is_active|yesno:'true,false' }}', '{{ u.role }}')" class="text-accent hover:text-accentHover text-sm font-bold flex items-center gap-1 transition-colors">
+                        <i class="fa-solid fa-user-pen"></i> Düzenle
+                    </button>
+                    
+                    {% if u != request.user %}
+                        <form method="POST" action="{% url 'backoffice:user_delete' u.id %}" class="inline-block" onsubmit="return confirm('Bu kullanıcıyı silmek istediğinize emin misiniz?');">
+                            {% csrf_token %}
+                            <button type="submit" class="text-red-500 hover:text-red-400 text-sm font-bold flex items-center gap-1 transition-colors">
+                                <i class="fa-solid fa-trash-can"></i> Sil
+                            </button>
+                        </form>
+                    {% else %}
+                        <span class="text-muted text-xs italic mt-1">Silemezsin</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="5" class="p-8 text-center text-muted">
+                    <i class="fa-solid fa-users-slash text-3xl mb-2 opacity-50"></i>
+                    <p class="text-sm">Kayıtlı kullanıcı bulunamadı.</p>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div id="userModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 transition-opacity">
+    <div class="bg-panel border border-borderline w-full max-w-xl rounded-2xl shadow-2xl overflow-hidden animate-fade-in">
+        
+        <div class="px-6 py-4 border-b border-borderline flex justify-between items-center bg-hover">
+            <h3 id="modalTitle" class="font-bold text-lg text-primary flex items-center gap-2">
+                <i class="fa-solid fa-user text-accent"></i> <span>Kullanıcı Ekle</span>
+            </h3>
+            <button onclick="closeUserModal()" class="text-muted hover:text-red-500 transition-colors">
+                <i class="fa-solid fa-xmark text-xl"></i>
+            </button>
+        </div>
+
+        <form id="userForm" method="POST" action="{% url 'backoffice:user_add' %}" class="p-6">
+            {% csrf_token %}
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                
+                <div class="md:col-span-1">
+                    <label class="block text-xs font-bold text-muted uppercase tracking-widest mb-1.5">Kullanıcı Adı</label>
+                    <input type="text" id="u_username" name="username" required class="w-full bg-main border border-borderline rounded-xl px-4 py-2.5 text-sm text-primary focus:outline-none focus:ring-2 focus:ring-accent/50 transition-all">
+                </div>
+
+                <div class="md:col-span-1">
+                    <label class="block text-xs font-bold text-muted uppercase tracking-widest mb-1.5">E-Posta Adresi</label>
+                    <input type="email" id="u_email" name="email" required class="w-full bg-main border border-borderline rounded-xl px-4 py-2.5 text-sm text-primary focus:outline-none focus:ring-2 focus:ring-accent/50 transition-all">
+                </div>
+
+                <div class="md:col-span-1">
+                    <label class="block text-xs font-bold text-muted uppercase tracking-widest mb-1.5">Departmanı</label>
+                    <select id="u_dept" name="department" class="w-full bg-main border border-borderline rounded-xl px-4 py-2.5 text-sm text-primary focus:outline-none focus:ring-2 focus:ring-accent/50 transition-all">
+                        <option value="">-- Departman Seç --</option>
+                        {% for d in departments %}
+                            <option value="{{ d.id }}">{{ d.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="md:col-span-1">
+                    <label class="block text-xs font-bold text-muted uppercase tracking-widest mb-1.5">Kullanıcı Statüsü (Rol)</label>
+                    <select id="u_role" name="role" required class="w-full bg-main border border-borderline rounded-xl px-4 py-2.5 text-sm text-primary focus:outline-none focus:ring-2 focus:ring-accent/50 transition-all">
+                        <option value="user">Standart Kullanıcı</option>
+                        <option value="developer">Geliştirici (Onaya Tabi)</option>
+                        <option value="admin">Sistem Yöneticisi</option>
+                    </select>
+                </div>
+
+                <div class="md:col-span-1">
+                    <label class="block text-xs font-bold text-muted uppercase tracking-widest mb-1.5" id="passwordLabel">Şifre</label>
+                    <input type="password" id="u_password" name="password" placeholder="••••••••" class="w-full bg-main border border-borderline rounded-xl px-4 py-2.5 text-sm text-primary focus:outline-none focus:ring-2 focus:ring-accent/50 transition-all">
+                    <p class="text-[10px] text-muted mt-1" id="passwordHint">Değiştirmek istemiyorsanız boş bırakın.</p>
+                </div>
+
+                <div class="md:col-span-1 mt-2">
+                    <label class="flex items-center gap-3 cursor-pointer mt-5">
+                        <input type="checkbox" id="u_active" name="is_active" class="w-5 h-5 accent-accent bg-main border-borderline rounded">
+                        <span class="text-sm font-bold text-primary">Hesap Aktif (Giriş Yapabilir)</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="mt-8 flex justify-end gap-3 pt-4 border-t border-borderline">
+                <button type="button" onclick="closeUserModal()" class="px-5 py-2.5 rounded-xl font-bold text-sm bg-hover text-muted hover:text-primary transition-colors">İptal</button>
+                <button type="submit" id="submitBtn" class="px-5 py-2.5 rounded-xl font-bold text-sm bg-accent hover:bg-accentHover text-onAccent shadow-lg shadow-accent/20 transition-all active:scale-95">Kaydet</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const modal = document.getElementById('userModal');
+    const form = document.getElementById('userForm');
+    const title = document.getElementById('modalTitle').querySelector('span');
+    const btn = document.getElementById('submitBtn');
+    
+    const iUser = document.getElementById('u_username');
+    const iEmail = document.getElementById('u_email');
+    const iDept = document.getElementById('u_dept');
+    const iRole = document.getElementById('u_role');
+    const iPass = document.getElementById('u_password');
+    const iActive = document.getElementById('u_active');
+    
+    const passHint = document.getElementById('passwordHint');
+
+    function openUserModal(mode, id='', username='', email='', dept='', isActive='true', role='user') {
+        modal.classList.remove('hidden');
+        
+        if (mode === 'add') {
+            title.innerText = 'Yeni Kullanıcı Ekle';
+            btn.innerText = 'Kullanıcıyı Oluştur';
+            form.action = "{% url 'backoffice:user_add' %}";
+            
+            iUser.value = '';
+            iEmail.value = '';
+            iDept.value = '';
+            iRole.value = 'user';
+            iPass.value = '';
+            iPass.required = true;
+            iActive.checked = true;
+            passHint.classList.add('hidden');
+            
+        } else {
+            title.innerText = 'Kullanıcıyı Düzenle';
+            btn.innerText = 'Bilgileri Güncelle';
+            form.action = "{% url 'backoffice:user_edit' 0 %}".replace('0', id);
+            
+            iUser.value = username;
+            iEmail.value = email;
+            iDept.value = dept;
+            iRole.value = role;
+            iPass.value = '';
+            iPass.required = false;
+            iActive.checked = (isActive === 'true');
+            passHint.classList.remove('hidden');
+        }
+    }
+
+    function closeUserModal() {
+        modal.classList.add('hidden');
+    }
+
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape' && !modal.classList.contains('hidden')) {
+            closeUserModal();
+        }
+    });
+
+    function filterTable() {
+        const query = document.getElementById('searchInput').value.toLowerCase();
+        const rows = document.querySelectorAll('.row-item');
+        
+        rows.forEach(row => {
+            const text = row.querySelector('.search-target').innerText.toLowerCase();
+            row.style.display = text.includes(query) ? '' : 'none';
+        });
+    }
+</script>
+<style>
+    @keyframes fadeIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+    .animate-fade-in { animation: fadeIn 0.2s ease-out forwards; }
+</style>
+{% endblock %}

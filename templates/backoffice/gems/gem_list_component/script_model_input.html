@@ -1,0 +1,11 @@
+<script>
+    function updateModelInput() {
+        const select = document.getElementById('modelSelect');
+        const custom = document.getElementById('customModelInput');
+        const isCustom = select.value === 'other';
+        custom.classList.toggle('hidden', !isCustom);
+        custom.required = isCustom;
+        custom.name = isCustom ? 'model_name' : 'custom_model_name';
+        select.name = isCustom ? 'model_select_temp' : 'model_name';
+    }
+</script>

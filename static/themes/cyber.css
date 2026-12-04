@@ -1,0 +1,13 @@
+:root {
+    --bg-main: #0b0213;
+    --bg-panel: #1a0b2e;
+    --bg-hover: #2d0b4e;
+    --border-line: #ff0055;
+    --text-primary: #e0e0e0;
+    --text-muted: #a78bfa;
+    --accent: #00f0ff;
+    --accent-hover: #ff0055;
+    --header-bg: rgba(11, 2, 19, 0.85);
+    /* Neon mavinin üzerinde beyaz okunmaz, bu yüzden simsiyah yapıyoruz */
+    --text-on-accent: #000000; 
+}

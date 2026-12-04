@@ -1,0 +1,263 @@
+<script>
+    // ==========================================
+    // DEĞİŞKENLER VE TEMEL YARDIMCILAR
+    // ==========================================
+    let selectedFile = null;
+    let startSelectedFile = null;
+    let selectedLibraryFileId = null;
+    let selectedLibraryFileName = "";
+    let currentPromptTargetId = null;
+
+    async function copyToClipboard(text) {
+        if (navigator.clipboard && window.isSecureContext) {
+            try { await navigator.clipboard.writeText(text); return true; } catch (err) {}
+        }
+        let textArea = document.createElement("textarea");
+        textArea.value = text;
+        textArea.style.position = "fixed"; textArea.style.left = "-999999px";
+        document.body.appendChild(textArea);
+        textArea.focus(); textArea.select();
+        try { document.execCommand('copy'); textArea.remove(); return true; } catch (err) { textArea.remove(); return false; }
+    }
+
+    // ==========================================
+    // SESLE YAZMA MOTORU
+    // ==========================================
+    async function initSpeechToText(btnId, inputId) {
+        const btn = document.getElementById(btnId);
+        const input = document.getElementById(inputId);
+        if (!btn || !input) return;
+
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+        btn.addEventListener('click', async () => {
+            if (!SpeechRecognition) {
+                const msg = "Tarayıcınız ses tanımayı desteklemiyor.";
+                if (typeof showToast === 'function') showToast(msg, "error"); else alert(msg);
+                return;
+            }
+
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                stream.getTracks().forEach(track => track.stop());
+            } catch (err) {
+                console.error("Mikrofon izni alınamadı:", err);
+                if (window.isSecureContext === false) {
+                    const sslMsg = "Mikrofon kullanımı için sitenin HTTPS olması (veya localhost) gereklidir.";
+                    if (typeof showToast === 'function') showToast(sslMsg, "error"); else alert(sslMsg);
+                } else {
+                    const blockMsg = "Mikrofon erişimi reddedildi. Lütfen tarayıcı ayarlarından izin verin.";
+                    if (typeof showToast === 'function') showToast(blockMsg, "error"); else alert(blockMsg);
+                }
+                return;
+            }
+
+            if (!btn.recognition) {
+                btn.recognition = new SpeechRecognition();
+                btn.recognition.lang = 'tr-TR';
+                btn.recognition.interimResults = true;
+                btn.recognition.continuous = false;
+                
+                btn.recognition.onstart = function() {
+                    btn.isRecording = true;
+                    btn.classList.add('mic-recording');
+                    input.placeholder = "Sizi dinliyorum...";
+                };
+
+                btn.recognition.onresult = function(event) {
+                    let finalTranscript = '';
+                    for (let i = event.resultIndex; i < event.results.length; ++i) {
+                        if (event.results[i].isFinal) {
+                            finalTranscript += event.results[i][0].transcript;
+                        }
+                    }
+                    if (finalTranscript) {
+                        input.value = (input.value + " " + finalTranscript).trim();
+                        input.style.height = 'auto'; 
+                        input.style.height = (input.scrollHeight > 160 ? 160 : input.scrollHeight) + 'px';
+                    }
+                };
+
+                btn.recognition.onerror = function(event) {
+                    console.error("Ses algılama hatası", event.error);
+                    btn.recognition.stop();
+                    if(event.error === 'not-allowed') {
+                        if (typeof showToast === 'function') showToast('Mikrofon izni engellendi!', "error");
+                    }
+                };
+
+                btn.recognition.onend = function() {
+                    btn.isRecording = false;
+                    btn.classList.remove('mic-recording');
+                    input.placeholder = "Bir soru sorun ...";
+                };
+            }
+
+            if (btn.isRecording) {
+                btn.recognition.stop();
+            } else {
+                try { btn.recognition.start(); } catch(e) {}
+            }
+        });
+    }
+
+    // ==========================================
+    // DOSYA İŞLEME VE ÖNİZLEME
+    // ==========================================
+    function processFile(file, isStartScreen = false) {
+        const prefix = isStartScreen ? 'start-' : '';
+        if (isStartScreen) {
+            startSelectedFile = file; selectedLibraryFileId = null;
+        } else {
+            selectedFile = file; selectedLibraryFileId = null;
+        }
+
+        const previewContainer = document.getElementById(`${prefix}file-preview-container`);
+        const previewName = document.getElementById(`${prefix}file-preview-name`);
+        const iconWrapper = document.getElementById(`${prefix}preview-icon-wrapper`);
+
+        previewName.textContent = file.name;
+        previewContainer.classList.remove('hidden');
+
+        if (file.type.startsWith('image/')) {
+            const reader = new FileReader();
+            reader.onload = (e) => { iconWrapper.innerHTML = `<img src="${e.target.result}" class="w-full h-full object-cover rounded border border-borderline">`; };
+            reader.readAsDataURL(file);
+        } else {
+            iconWrapper.innerHTML = `<i class="fa-solid fa-file-lines text-accent text-sm"></i>`;
+        }
+        
+        const textInput = document.getElementById(isStartScreen ? 'start-message' : 'user-input');
+        if(textInput) textInput.focus();
+    }
+
+    function removeFile() { 
+        selectedFile = null; selectedLibraryFileId = null;
+        if(document.getElementById('file-input')) document.getElementById('file-input').value = ''; 
+        document.getElementById('file-preview-container').classList.add('hidden'); 
+    }
+
+    function removeStartFile() {
+        startSelectedFile = null; selectedLibraryFileId = null;
+        if(document.getElementById('start-file-input')) document.getElementById('start-file-input').value = '';
+        document.getElementById('start-file-preview-container').classList.add('hidden');
+    }
+
+    function initFileEvents() {
+        const dropZones = [
+            { el: document.getElementById('drop-zone'), isStart: false },
+            { el: document.getElementById('drop-zone-start'), isStart: true }
+        ];
+
+        const textareas = [
+            { el: document.getElementById('user-input'), isStart: false },
+            { el: document.getElementById('start-message'), isStart: true }
+        ];
+
+        textareas.forEach(t => {
+            if (t.el) {
+                t.el.addEventListener('paste', (e) => {
+                    const items = (e.clipboardData || e.originalEvent.clipboardData).items;
+                    for (let item of items) {
+                        if (item.kind === 'file') {
+                            const blob = item.getAsFile();
+                            processFile(blob, t.isStart);
+                        }
+                    }
+                });
+            }
+        });
+
+        dropZones.forEach(z => {
+            if (z.el) {
+                ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(name => {
+                    z.el.addEventListener(name, (e) => { e.preventDefault(); e.stopPropagation(); });
+                });
+
+                z.el.addEventListener('dragover', () => {
+                    const formId = z.isStart ? 'start-chat-form' : 'chat-form';
+                    const formEl = document.getElementById(formId);
+                    if(formEl) formEl.classList.add('drag-over');
+                });
+
+                z.el.addEventListener('dragleave', () => {
+                    const formId = z.isStart ? 'start-chat-form' : 'chat-form';
+                    const formEl = document.getElementById(formId);
+                    if(formEl) formEl.classList.remove('drag-over');
+                });
+
+                z.el.addEventListener('drop', (e) => {
+                    const formId = z.isStart ? 'start-chat-form' : 'chat-form';
+                    const formEl = document.getElementById(formId);
+                    if(formEl) formEl.classList.remove('drag-over');
+                    
+                    if (e.dataTransfer.files.length > 0) {
+                        processFile(e.dataTransfer.files[0], z.isStart);
+                    }
+                });
+            }
+        });
+    }
+
+    function openPromptModal(targetId) {
+        currentPromptTargetId = targetId;
+        const modal = document.getElementById('prompt-select-modal');
+        modal.classList.remove('hidden');
+        modal.style.display = 'flex';
+        setTimeout(() => document.getElementById('prompt-search').focus(), 50); 
+    }
+
+    function closePromptModal() {
+        const modal = document.getElementById('prompt-select-modal');
+        modal.classList.add('hidden');
+        modal.style.display = 'none';
+    }
+
+    function filterPrompts() {
+        const query = document.getElementById('prompt-search').value.toLowerCase();
+        document.querySelectorAll('.prompt-item').forEach(item => {
+            const text = item.innerText.toLowerCase();
+            item.style.display = text.includes(query) ? 'flex' : 'none';
+        });
+    }
+
+    function insertPrompt(content) {
+        const input = document.getElementById(currentPromptTargetId);
+        input.value += (input.value ? '\n' : '') + content + ' ';
+        input.style.height = 'auto'; 
+        input.style.height = input.scrollHeight + 'px';
+        closePromptModal(); 
+        input.focus();
+        if(typeof scrollToBottom === 'function') scrollToBottom();
+    }
+
+    function toggleLibrarySelectModal() {
+        const modal = document.getElementById('library-select-modal');
+        modal.classList.toggle('hidden');
+        modal.style.display = modal.classList.contains('hidden') ? 'none' : 'flex';
+    }
+
+    function filterLibFiles() {
+        const query = document.getElementById('lib-search').value.toLowerCase();
+        document.querySelectorAll('.lib-file-item').forEach(item => {
+            const name = item.querySelector('.lib-file-name').innerText.toLowerCase();
+            item.style.display = name.includes(query) ? 'flex' : 'none';
+        });
+    }
+
+    function selectLibraryFile(fileId, fileName) {
+        toggleLibrarySelectModal();
+        selectedLibraryFileId = fileId;
+        selectedLibraryFileName = fileName;
+        
+        const isStart = !document.getElementById('user-input');
+        const prefix = isStart ? 'start-' : '';
+        
+        if (isStart) startSelectedFile = null; else selectedFile = null;
+
+        document.getElementById(`${prefix}file-preview-name`).textContent = fileName;
+        document.getElementById(`${prefix}preview-icon-wrapper`).innerHTML = '<i class="fa-solid fa-book-bookmark text-accent text-sm"></i>';
+        document.getElementById(`${prefix}file-preview-container`).classList.remove('hidden');
+        document.getElementById(isStart ? 'start-message' : 'user-input').focus();
+    }
+</script>

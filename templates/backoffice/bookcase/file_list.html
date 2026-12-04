@@ -1,0 +1,243 @@
+{% extends 'backoffice/base.html' %}
+{% block header_title %}Kullanıcı Dosyaları{% endblock %}
+
+{% block content %}
+<div class="flex justify-between items-center mb-6">
+    <div class="relative w-80">
+        <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-muted"></i>
+        <input type="text" id="searchInput" onkeyup="filterAccordions()" placeholder="Dosya, sohbet veya kullanıcı ara..." class="w-full bg-panel border border-borderline rounded-xl pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:border-accent transition-colors text-primary shadow-sm">
+    </div>
+</div>
+
+<div class="space-y-4" id="accordionContainer">
+    {% regroup files by user.department as dept_list %}
+    
+    {% for dept in dept_list %}
+        <div class="dept-accordion-section bg-panel border border-borderline rounded-2xl overflow-hidden shadow-sm transition-all">
+            
+            <button onclick="toggleFileAccordion('dept_{{ forloop.counter }}', this)" class="w-full px-6 py-4 flex justify-between items-center bg-hover/30 hover:bg-hover transition-colors outline-none">
+                <div class="flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-xl bg-accent/10 text-accent flex items-center justify-center text-xl shadow-inner border border-accent/20">
+                        <i class="fa-solid {% if dept.grouper %}fa-building{% else %}fa-folder-open{% endif %}"></i>
+                    </div>
+                    <div class="text-left">
+                        <h3 class="font-bold text-primary text-base">{{ dept.grouper.name|default:"Departmansız Kullanıcılar" }}</h3>
+                        <p class="text-xs text-muted font-medium mt-0.5"><span class="text-accent font-bold">{{ dept.list|length }}</span> Toplam Dosya</p>
+                    </div>
+                </div>
+                <div class="w-8 h-8 rounded-full bg-main border border-borderline flex items-center justify-center text-muted shrink-0">
+                    <i class="fa-solid fa-chevron-down transition-transform duration-300 transform rotate-0 accordion-icon"></i>
+                </div>
+            </button>
+
+            <div id="dept_{{ forloop.counter }}" class="dept-accordion-body hidden border-t border-borderline bg-main/50 p-4 space-y-3">
+                
+                {% regroup dept.list by user as user_list %}
+                
+                {% for user_group in user_list %}
+                    <div class="user-accordion-section bg-panel border border-borderline rounded-xl overflow-hidden shadow-sm transition-all">
+                        
+                        <button onclick="toggleFileAccordion('user_{{ dept.grouper.id|default:'none' }}_{{ user_group.grouper.id }}', this)" class="w-full px-5 py-3 flex justify-between items-center bg-main hover:bg-hover/80 transition-colors border-b border-borderline/50 outline-none">
+                            <div class="flex items-center gap-3">
+                                <div class="w-8 h-8 rounded-lg bg-blue-500/10 text-blue-500 flex items-center justify-center text-sm border border-blue-500/20">
+                                    <i class="fa-solid fa-user"></i>
+                                </div>
+                                <div class="text-left">
+                                    <div class="flex items-center gap-2">
+                                        <h4 class="font-bold text-primary text-sm user-title">{{ user_group.grouper.username }}</h4>
+                                        {% if user_group.grouper.role == 'admin' %}
+                                            <span class="text-[9px] bg-red-500/10 text-red-500 px-1.5 py-0.5 rounded font-bold border border-red-500/20" title="Sistem Yöneticisi"><i class="fa-solid fa-shield-halved"></i></span>
+                                        {% elif user_group.grouper.role == 'developer' %}
+                                            <span class="text-[9px] bg-yellow-500/10 text-yellow-500 px-1.5 py-0.5 rounded font-bold border border-yellow-500/20" title="Geliştirici"><i class="fa-solid fa-code"></i></span>
+                                        {% endif %}
+                                    </div>
+                                    <p class="text-[10px] text-muted font-medium mt-0.5">{{ user_group.list|length }} Dosya</p>
+                                </div>
+                            </div>
+                            <div class="text-muted text-xs shrink-0">
+                                <i class="fa-solid fa-chevron-down transition-transform duration-300 transform rotate-0 accordion-icon"></i>
+                            </div>
+                        </button>
+
+                        <div id="user_{{ dept.grouper.id|default:'none' }}_{{ user_group.grouper.id }}" class="user-accordion-body hidden bg-main p-3 space-y-3">
+                            
+                            {% regroup user_group.list by upload_source as source_list %}
+
+                            {% for source_group in source_list %}
+                                <div class="source-accordion-section bg-panel border border-borderline rounded-lg overflow-hidden">
+                                    
+                                    <button onclick="toggleFileAccordion('source_{{ dept.grouper.id|default:'none' }}_{{ user_group.grouper.id }}_{{ forloop.counter }}', this)" class="w-full px-4 py-2.5 flex justify-between items-center bg-hover/30 hover:bg-hover transition-colors outline-none">
+                                        <div class="flex items-center gap-3">
+                                            <div class="w-6 h-6 rounded bg-accent/10 text-accent flex items-center justify-center text-[10px]">
+                                                <i class="fa-solid {% if 'Sohbet' in source_group.grouper %}fa-comments{% else %}fa-book-bookmark{% endif %}"></i>
+                                            </div>
+                                            <div class="text-left">
+                                                <h5 class="font-bold text-primary text-[11px] source-title">{{ source_group.grouper }}</h5>
+                                            </div>
+                                        </div>
+                                        <div class="flex items-center gap-3 text-muted text-[10px] shrink-0">
+                                            <span class="font-bold">{{ source_group.list|length }} Adet</span>
+                                            <i class="fa-solid fa-chevron-down transition-transform duration-300 transform rotate-0 accordion-icon"></i>
+                                        </div>
+                                    </button>
+
+                                    <div id="source_{{ dept.grouper.id|default:'none' }}_{{ user_group.grouper.id }}_{{ forloop.counter }}" class="source-accordion-body hidden bg-main">
+                                        <div class="w-full overflow-x-auto custom-scrollbar">
+                                            <table class="w-full min-w-max text-left">
+                                                <thead class="bg-main/50 border-b border-borderline">
+                                                    <tr>
+                                                        <th class="p-2 text-[9px] font-bold uppercase tracking-widest text-muted pl-5 whitespace-nowrap">Dosya Adı</th>
+                                                        <th class="p-2 text-[9px] font-bold uppercase tracking-widest text-muted hidden md:table-cell whitespace-nowrap">Format / Boyut</th>
+                                                        <th class="p-2 text-[9px] font-bold uppercase tracking-widest text-muted whitespace-nowrap">Tarih</th>
+                                                        <th class="p-2 text-[9px] font-bold uppercase tracking-widest text-muted text-right pr-5 whitespace-nowrap">İşlem</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody class="divide-y divide-borderline">
+                                                    {% for file in source_group.list %}
+                                                    <tr class="hover:bg-hover/80 transition-colors row-item">
+                                                        <td class="p-3 pl-5">
+                                                            <div class="font-medium text-primary text-xs flex items-center gap-2 search-target" title="{{ file.file_name }}">
+                                                                <i class="fa-solid fa-file text-accent text-[10px]"></i>
+                                                                {{ file.file_name|truncatechars:45 }}
+                                                            </div>
+                                                        </td>
+                                                        <td class="p-3 hidden md:table-cell">
+                                                            <span class="bg-panel border border-borderline px-2 py-0.5 rounded-md text-[9px] font-bold text-muted search-target uppercase mr-2 shadow-sm">
+                                                                {{ file.extension }}
+                                                            </span>
+                                                            <span class="text-[10px] text-muted">{{ file.file_size|filesizeformat }}</span>
+                                                        </td>
+                                                        <td class="p-3 text-[10px] text-muted whitespace-nowrap">{{ file.uploaded_at|date:"d M Y, H:i" }}</td>
+                                                        <td class="p-3 text-right pr-5">
+                                                            <a href="{{ file.file.url }}" target="_blank" class="text-accent hover:text-white hover:bg-accent text-[10px] font-bold transition-colors border border-accent/20 px-2 py-1 rounded-lg inline-flex items-center gap-1">
+                                                                <i class="fa-solid fa-download"></i> İndir
+                                                            </a>
+                                                        </td>
+                                                    </tr>
+                                                    {% endfor %}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                            
+                        </div>
+                    </div>
+                {% endfor %}
+                
+            </div>
+        </div>
+    {% empty %}
+        <div class="bg-panel border border-borderline rounded-2xl p-8 text-center text-muted shadow-sm">
+            <i class="fa-regular fa-folder-open text-4xl mb-3 opacity-50"></i>
+            <p class="text-sm font-medium">Sistemde henüz yüklenmiş bir dosya bulunmuyor.</p>
+        </div>
+    {% endfor %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // --- AKORDEON AÇ/KAPAT (İSİM DEĞİŞTİRİLDİ) ---
+    function toggleFileAccordion(bodyId, btnElement) {
+        const body = document.getElementById(bodyId);
+        const icon = btnElement.querySelector('.accordion-icon');
+
+        if (body.classList.contains('hidden')) {
+            body.classList.remove('hidden');
+            icon.classList.add('rotate-180');
+        } else {
+            body.classList.add('hidden');
+            icon.classList.remove('rotate-180');
+        }
+    }
+
+    // --- 3 KATMANLI AKILLI ARAMA FİLTRESİ ---
+    function filterAccordions() {
+        const query = document.getElementById('searchInput').value.toLowerCase();
+        
+        // 1. Katman (Departman)
+        document.querySelectorAll('.dept-accordion-section').forEach(deptSection => {
+            let hasVisibleDeptRow = false;
+            const deptBody = deptSection.querySelector('.dept-accordion-body');
+            const deptIcon = deptSection.querySelector('.accordion-icon');
+
+            // 2. Katman (Kullanıcı)
+            deptSection.querySelectorAll('.user-accordion-section').forEach(userSection => {
+                let hasVisibleUserRow = false;
+                const userBody = userSection.querySelector('.user-accordion-body');
+                const userIcon = userSection.querySelector('.accordion-icon');
+                const userNameText = userSection.querySelector('.user-title').innerText.toLowerCase();
+
+                // 3. Katman (Yükleme Kaynağı / Sohbet Adı)
+                userSection.querySelectorAll('.source-accordion-section').forEach(sourceSection => {
+                    let hasVisibleSourceRow = false;
+                    const sourceBody = sourceSection.querySelector('.source-accordion-body');
+                    const sourceIcon = sourceSection.querySelector('.accordion-icon');
+                    const sourceTitleText = sourceSection.querySelector('.source-title').innerText.toLowerCase();
+
+                    // Satırlar (Dosyalar)
+                    sourceSection.querySelectorAll('.row-item').forEach(row => {
+                        const rowText = Array.from(row.querySelectorAll('.search-target'))
+                                             .map(el => el.innerText.toLowerCase())
+                                             .join(' ');
+                        
+                        // Dosya adında, sohbet adında veya kullanıcı adında eşleşme varsa göster
+                        if (rowText.includes(query) || userNameText.includes(query) || sourceTitleText.includes(query)) {
+                            row.style.display = '';
+                            hasVisibleSourceRow = true;
+                            hasVisibleUserRow = true;
+                            hasVisibleDeptRow = true;
+                        } else {
+                            row.style.display = 'none';
+                        }
+                    });
+
+                    // Kaynak Klasörü (3. Katman) Davranışı
+                    if (hasVisibleSourceRow) {
+                        sourceSection.style.display = '';
+                        if (query.length > 0) {
+                            sourceBody.classList.remove('hidden');
+                            sourceIcon.classList.add('rotate-180');
+                        } else {
+                            sourceBody.classList.add('hidden');
+                            sourceIcon.classList.remove('rotate-180');
+                        }
+                    } else {
+                        sourceSection.style.display = 'none';
+                    }
+                });
+
+                // Kullanıcı Klasörü (2. Katman) Davranışı
+                if (hasVisibleUserRow) {
+                    userSection.style.display = '';
+                    if (query.length > 0) {
+                        userBody.classList.remove('hidden');
+                        userIcon.classList.add('rotate-180');
+                    } else {
+                        userBody.classList.add('hidden');
+                        userIcon.classList.remove('rotate-180');
+                    }
+                } else {
+                    userSection.style.display = 'none';
+                }
+            });
+
+            // Departman Klasörü (1. Katman) Davranışı
+            if (hasVisibleDeptRow) {
+                deptSection.style.display = '';
+                if (query.length > 0) {
+                    deptBody.classList.remove('hidden');
+                    deptIcon.classList.add('rotate-180');
+                } else {
+                    deptBody.classList.add('hidden');
+                    deptIcon.classList.remove('rotate-180');
+                }
+            } else {
+                deptSection.style.display = 'none';
+            }
+        });
+    }
+</script>
+{% endblock %}

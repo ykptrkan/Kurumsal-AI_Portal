@@ -1,0 +1,152 @@
+<script>
+    // --- MODAL İŞLEMLERİ VE HİYERARŞİK VERİ BAĞLAMA (DATA BINDING) ---
+    const isAdmin = {% if request.user.role == 'admin' %}true{% else %}false{% endif %};
+    
+    // Switchlerin anlık durumuna göre miras listesinin (specific_agents) görünürlüğünü dinamik yönetir
+    function toggleAgentMirasVisibility(currentGemId = null) {
+        const iGlobal = document.getElementById('g_global');
+        const isGlobal = iGlobal ? iGlobal.checked : false;
+        const mirasSection = document.getElementById('miras_agents_section');
+        
+        // Kural: Eğer bir ajan Global Genel Ajan ise, başka bir spesifik ajandan miras alamaz (Hiyerarşi en tepesidir)
+        if (mirasSection) {
+            if (isGlobal) {
+                mirasSection.classList.add('hidden');
+            } else {
+                mirasSection.classList.remove('hidden');
+            }
+        }
+
+        // Self-reference koruması: Bir asistan düzenlenirken listede kendi kendini miras almasını (loop) engelliyoruz
+        if (currentGemId) {
+            const currentItem = document.querySelector(`.specific-agent-item[data-gem-id="${currentGemId}"]`);
+            if (currentItem) currentItem.classList.add('hidden');
+        } else {
+            document.querySelectorAll('.specific-agent-item').forEach(el => el.classList.remove('hidden'));
+        }
+    }
+
+    function openGemModal(btnElement, mode) {
+        const modal = document.getElementById('gemModal');
+        const form = document.getElementById('gemForm');
+        const title = document.getElementById('modalTitle').querySelector('span');
+        const btn = document.getElementById('submitBtn');
+        
+        const iName = document.getElementById('g_name');
+        const iIcon = document.getElementById('g_icon');
+        const iDesc = document.getElementById('g_desc');
+        const iPrompt = document.getElementById('g_prompt');
+        const iApi = document.getElementById('g_api');
+        
+        // Yeni eklenen küme mimarisi elementleri
+        const iGlobal = document.getElementById('g_global');
+        const iSpecific = document.getElementById('g_specific');
+        
+        const iModelSelect = document.getElementById('modelSelect');
+        const iCustomModel = document.getElementById('customModelInput');
+        const iInputPrice = document.getElementById('inputPrice');
+        const iOutputPrice = document.getElementById('outputPrice');
+
+        modal.classList.remove('hidden');
+        
+        // Modalı her açışta tüm eski checkbox seçimlerini ve self-reference gizlemelerini temizle
+        form.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.checked = false);
+        document.querySelectorAll('.specific-agent-item').forEach(el => el.classList.remove('hidden'));
+
+        if (mode === 'add') {
+            title.innerText = 'Yeni Asistan (Gem) Ekle';
+            btn.innerHTML = isAdmin ? '<i class="fa-solid fa-plus"></i> Ekle' : '<i class="fa-solid fa-paper-plane"></i> Onaya Gönder';
+            
+            form.action = "{% url 'backoffice:gem_add' %}";
+            form.reset(); 
+            iApi.value = 'groq'; 
+            
+            if(iGlobal) iGlobal.checked = false;
+            if(iSpecific) iSpecific.checked = false;
+
+            iModelSelect.value = '';
+            iCustomModel.classList.add('hidden');
+            iCustomModel.value = '';
+            iCustomModel.required = false;
+            iModelSelect.name = 'model_name';
+            iCustomModel.name = 'custom_model_name';
+            iInputPrice.value = '0.0000';
+            iOutputPrice.value = '0.0000';
+            
+            toggleAgentMirasVisibility();
+
+        } else {
+            title.innerText = 'Asistanı Düzenle & Yetkilendir';
+            btn.innerHTML = isAdmin ? '<i class="fa-solid fa-floppy-disk"></i> Güncelle' : '<i class="fa-solid fa-paper-plane"></i> Onaya Gönder';
+            
+            const id = btnElement.getAttribute('data-id');
+            form.action = "{% url 'backoffice:gem_edit' 0 %}".replace('0', id);
+            
+            iName.value = btnElement.getAttribute('data-name');
+            iDesc.value = btnElement.getAttribute('data-desc');
+            iPrompt.value = btnElement.getAttribute('data-prompt');
+            iIcon.value = btnElement.getAttribute('data-icon');
+            
+            // data-attributes üzerinden yeni boolean değerlerin check durumunu kontrol ediyoruz
+            if (iGlobal) iGlobal.checked = btnElement.getAttribute('data-global') === 'true';
+            if (iSpecific) iSpecific.checked = btnElement.getAttribute('data-specific') === 'true';
+            
+            const provider = btnElement.getAttribute('data-provider');
+            if(provider) iApi.value = provider;
+            
+            const modelName = btnElement.getAttribute('data-model');
+            const inPrice = btnElement.getAttribute('data-inprice');
+            const outPrice = btnElement.getAttribute('data-outprice');
+            
+            let isKnownModel = false;
+            for (let i = 0; i < iModelSelect.options.length; i++) {
+                if (iModelSelect.options[i].value === modelName && modelName !== 'other') {
+                    iModelSelect.selectedIndex = i;
+                    isKnownModel = true;
+                    break;
+                }
+            }
+            
+            if (isKnownModel) {
+                iCustomModel.classList.add('hidden');
+                iModelSelect.name = 'model_name';
+                iCustomModel.name = 'custom_model_name';
+                iCustomModel.value = '';
+            } else {
+                iModelSelect.value = 'other';
+                iCustomModel.classList.remove('hidden');
+                iModelSelect.name = 'model_select_temp';
+                iCustomModel.name = 'model_name';
+                iCustomModel.value = modelName;
+            }
+
+            iInputPrice.value = inPrice ? parseFloat(inPrice.replace(',', '.')).toFixed(4) : "0.0000";
+            iOutputPrice.value = outPrice ? parseFloat(outPrice.replace(',', '.')).toFixed(4) : "0.0000";
+
+            // Virgülle ayrılmış ID listelerini array'e çevirip checkbox'ları işaretliyoruz
+            const specificAgents = btnElement.getAttribute('data-specific-agents').split(',').filter(Boolean);
+            const depts = btnElement.getAttribute('data-depts').split(',').filter(Boolean);
+            const allowed = btnElement.getAttribute('data-allowed').split(',').filter(Boolean);
+            const blocked = btnElement.getAttribute('data-blocked').split(',').filter(Boolean);
+
+            specificAgents.forEach(saId => { const cb = document.querySelector(`.specific-gem-cb[value="${saId}"]`); if(cb) cb.checked = true; });
+            depts.forEach(id => { const cb = document.querySelector(`.dept-cb[value="${id}"]`); if(cb) cb.checked = true; });
+            allowed.forEach(id => { const cb = document.querySelector(`.allow-cb[value="${id}"]`); if(cb) cb.checked = true; });
+            blocked.forEach(id => { const cb = document.querySelector(`.block-cb[value="${id}"]`); if(cb) cb.checked = true; });
+            
+            // Miras alanının görünürlük durumunu mevcut ajanın kimliğine göre tetikliyoruz
+            toggleAgentMirasVisibility(id);
+        }
+    }
+
+    function closeGemModal() {
+        document.getElementById('gemModal').classList.add('hidden');
+    }
+
+    document.addEventListener('keydown', function(e) {
+        const modal = document.getElementById('gemModal');
+        if (e.key === 'Escape' && !modal.classList.contains('hidden')) {
+            closeGemModal();
+        }
+    });
+</script>

@@ -1,0 +1,214 @@
+<script>
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    function deleteChat(sessionId) {
+        showConfirmModal(
+            'Sohbeti Sil', 
+            'Bu sohbeti silmek istediğinize emin misiniz? Tüm geçmiş silinecek.', 
+            'Sil', 
+            'bg-red-500', 
+            'fa-solid fa-trash-can', 
+            'bg-red-500/10 text-red-500',
+            () => {
+                fetch(`/chat/delete/${sessionId}/`, {
+                    method: 'POST', 
+                    headers: {
+                        'X-CSRFToken': getCookie('csrftoken'),
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'Content-Type': 'application/json'
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.status === 'success') {
+                        const sidebarItem = document.getElementById(`sidebar-item-${sessionId}`);
+                        if (sidebarItem) {
+                            sidebarItem.remove(); 
+                        }
+                        if (window.location.pathname.includes(data.deleted_chat_url)) {
+                            window.location.href = "{% url 'chats:chat_room' %}"; 
+                        } else {
+                            showToast('Sohbet başarıyla silindi.');
+                        }
+                    } else {
+                        showToast('Silme başarısız: ' + data.message);
+                    }
+                })
+                .catch(() => showToast('Sohbet silinemedi. Tekrar deneyin.'));
+            }
+        );
+    }
+
+    function toggleSidebar() {
+        const sidebar = document.getElementById('sidebar');
+        const overlay = document.getElementById('sidebar-overlay');
+        const isMobile = window.innerWidth < 1024;
+
+        if (isMobile) {
+            sidebar.classList.toggle('-translate-x-full');
+            overlay.classList.toggle('hidden');
+        } else {
+            document.documentElement.classList.toggle('sidebar-collapsed');
+            if (document.documentElement.classList.contains('sidebar-collapsed')) {
+                localStorage.setItem('sidebarState', 'collapsed');
+            } else {
+                localStorage.setItem('sidebarState', 'expanded');
+            }
+        }
+    }
+
+
+
+    function filterChats() {
+        const input = document.getElementById('chat-search');
+        const filter = input.value.toLocaleLowerCase('tr'); 
+        const chatItems = document.querySelectorAll('.chat-item');
+        const noResults = document.getElementById('no-results');
+        let hasVisible = false;
+
+        chatItems.forEach(item => {
+            const title = item.querySelector('.chat-title').innerText.toLocaleLowerCase('tr');
+            if (title.includes(filter)) { item.style.display = "flex"; hasVisible = true; } 
+            else { item.style.display = "none"; }
+        });
+        noResults.classList.toggle('hidden', hasVisible);
+    }
+
+    function toggleGemModal() { 
+        const modal = document.getElementById('gem-modal'); 
+        if(modal) {
+            modal.classList.toggle('hidden');
+            modal.classList.toggle('flex');
+        }
+    }
+
+    function toggleSettingsMenu(event) { event.stopPropagation(); document.getElementById('settings-menu').classList.toggle('hidden'); }
+    
+    function toggleChatMenu(sessionId, event) {
+        event.stopPropagation();
+        document.querySelectorAll('.chat-action-menu').forEach(menu => { if (menu.id !== `chat-menu-${sessionId}`) { menu.classList.add('hidden'); } });
+        document.getElementById(`chat-menu-${sessionId}`).classList.toggle('hidden');
+    }
+    
+    function togglePortalTicketModal() {
+        const modal = document.getElementById('portal-ticket-modal');
+        modal.classList.toggle('hidden');
+        if (modal.classList.contains('hidden')) { document.getElementById('portal-ticket-form').reset(); document.getElementById('portal-ticket-feedback').classList.add('hidden'); document.getElementById('portal-ticket-submit-btn').classList.remove('hidden'); }
+    }
+
+    async function submitPortalTicket(e) {
+        e.preventDefault();
+        const btn = document.getElementById('portal-ticket-submit-btn');
+        const feedback = document.getElementById('portal-ticket-feedback');
+        const originalBtnContent = btn.innerHTML;
+        btn.innerHTML = 'İletiliyor...'; btn.disabled = true; feedback.classList.add('hidden');
+
+        try {
+            const response = await fetch('/support/create-ajax/', {
+                method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' },
+                body: JSON.stringify({ subject: document.getElementById('portal-ticket-subject').value, message: document.getElementById('portal-ticket-message').value })
+            });
+            if (!response.ok && response.status !== 400) throw new Error("Sunucu Hatası");
+            const result = await response.json();
+            btn.classList.add('hidden'); feedback.classList.remove('hidden');
+            if (result.status === 'success') {
+                feedback.className = 'text-center text-sm font-medium text-green-500 p-3 rounded-lg border border-green-500/20 bg-green-500/10 mt-3';
+                feedback.innerText = result.message; setTimeout(togglePortalTicketModal, 3000); 
+            } else {
+                feedback.className = 'text-center text-sm font-medium text-red-500 p-3 rounded-lg border border-red-500/20 bg-red-500/10 mt-3';
+                feedback.innerText = result.message; btn.classList.remove('hidden'); btn.innerHTML = originalBtnContent; btn.disabled = false;
+            }
+        } catch (error) {
+            feedback.classList.remove('hidden');
+            feedback.className = 'text-center text-sm font-medium text-red-500 p-3 rounded-lg border border-red-500/20 bg-red-500/10 mt-3';
+            feedback.innerText = 'Sistemle iletişim kurulamadı.'; btn.classList.remove('hidden'); btn.innerHTML = originalBtnContent; btn.disabled = false;
+        }
+    }
+
+    async function enableRenameSidebar(sessionId, oldTitle) {
+        document.getElementById(`chat-menu-${sessionId}`).classList.add('hidden');
+        const newTitle = prompt("Sohbet başlığını düzenleyin:", oldTitle);
+        if (newTitle && newTitle !== oldTitle) {
+            try {
+                const response = await fetch(`/chat/rename/${sessionId}/`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' }, body: JSON.stringify({ title: newTitle }) });
+                const data = await response.json();
+                if (data.status === 'success') { document.getElementById(`chat-title-text-${sessionId}`).innerText = data.new_title; const headerTitle = document.getElementById('current-chat-title'); if (headerTitle && sessionId === '{{ active_session.id }}') { headerTitle.innerText = data.new_title; } showToast("Başlık güncellendi."); }
+            } catch (error) { showToast('İşlem tamamlanamadı. Tekrar deneyin.'); }
+        }
+    }
+
+    async function togglePin(sessionId, btn) {
+        try {
+            const response = await fetch(`/chat/toggle-pin/${sessionId}/`, { method: 'POST', headers: { 'X-CSRFToken': '{{ csrf_token }}' } });
+            const data = await response.json();
+            if (data.status === 'success') { showToast(data.message); setTimeout(() => location.reload(), 500); }
+        } catch (error) { showToast('İşlem tamamlanamadı. Tekrar deneyin.'); }
+    }
+
+    async function changeGemAjax(sessionId, gemId) {
+        try {
+            const response = await fetch(`/chat/update-gem/${sessionId}/${gemId}/`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': getCookie('csrftoken'),
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'Content-Type': 'application/json'
+                }
+            });
+            const data = await response.json();
+            if (data.status === 'success') {
+                showToast(data.message);
+                const gemNameEl = document.getElementById('active-gem-name');
+                if (gemNameEl) gemNameEl.innerText = data.new_gem_name;
+                setTimeout(() => location.reload(), 500); 
+            } else {
+                showToast('Hata: ' + data.message);
+            }
+        } catch (error) {
+            console.error(error);
+            showToast('Asistan güncellenirken hata oluştu.');
+        }
+    }
+
+    document.addEventListener('click', function(event) {
+        const settingsMenu = document.getElementById('settings-menu'); const settingsBtn = document.getElementById('settings-btn');
+        if (settingsMenu && !settingsMenu.classList.contains('hidden')) { if (!settingsMenu.contains(event.target) && !settingsBtn.contains(event.target)) { settingsMenu.classList.add('hidden'); } }
+        document.querySelectorAll('.chat-action-menu').forEach(menu => { if (!menu.classList.contains('hidden') && !menu.contains(event.target)) { menu.classList.add('hidden'); } });
+    });
+
+    function showToast(message) { const toast = document.getElementById('toast'); const msgSpan = document.getElementById('toast-message'); if(msgSpan) msgSpan.innerText = message; toast.classList.add('show'); setTimeout(() => toast.classList.remove('show'), 3000); }
+
+    function setTheme(themeCode, cssFilename) {
+        const themeLink = document.getElementById('theme-stylesheet'); if (cssFilename) { themeLink.href = `/static/themes/${cssFilename}`; }
+        fetch('{% url "accounts:update_theme" %}', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' }, body: JSON.stringify({ theme: themeCode }) });
+    }
+    function setFont(fontId) { fetch('{% url "accounts:update_font" %}', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' }, body: JSON.stringify({ font_id: fontId }) }).then(() => location.reload()); }
+
+    document.onkeydown = function(evt) {
+        if (evt.keyCode == 27) {
+            if(document.getElementById('gem-modal') && !document.getElementById('gem-modal').classList.contains('hidden')) toggleGemModal();
+            if(document.getElementById('portal-ticket-modal') && !document.getElementById('portal-ticket-modal').classList.contains('hidden')) togglePortalTicketModal();
+            if(document.getElementById('settings-menu')) document.getElementById('settings-menu').classList.add('hidden');
+            document.querySelectorAll('.chat-action-menu').forEach(menu => menu.classList.add('hidden'));
+            if(document.getElementById('unauthorized-modal')) document.getElementById('unauthorized-modal').remove();
+            if(document.getElementById('custom-confirm-modal') && !document.getElementById('custom-confirm-modal').classList.contains('hidden')) {
+                document.getElementById('custom-confirm-modal').classList.add('hidden');
+            }
+            if(document.getElementById('library-select-modal') && !document.getElementById('library-select-modal').classList.contains('hidden')) toggleLibrarySelectModal();
+            if(document.getElementById('prompt-select-modal') && !document.getElementById('prompt-select-modal').classList.contains('hidden')) closePromptModal();
+        }
+    };
+</script>

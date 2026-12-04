@@ -1,0 +1,104 @@
+    <div class="flex items-center gap-2 md:gap-4">
+        <div class="relative mr-2 md:mr-4">
+            <button onclick="toggleNotifMenu(event)" class="relative p-2 text-muted hover:text-primary transition-colors focus:outline-none group">
+                <i class="fa-solid fa-bell text-xl group-hover:scale-110 transition-transform"></i>
+                <span id="notif-badge" class="absolute top-1 right-1 w-3 h-3 bg-red-500 rounded-full border-2 border-panel {% if not unread_notif_count %}hidden{% endif %}"></span>
+            </button>
+
+            <div id="notif-dropdown-menu" class="hidden absolute top-full right-0 mt-3 w-80 bg-panel border border-borderline rounded-2xl shadow-2xl overflow-hidden z-50 animate-fade-in origin-top-right">
+                <div class="px-4 py-3 border-b border-borderline bg-main/50 flex justify-between items-center">
+                    <h3 class="text-sm font-extrabold text-primary tracking-tight">Bildirim Merkezi</h3>
+                    <span id="notif-count-text" class="text-[10px] bg-accent/20 text-accent font-bold px-2 py-0.5 rounded-md {% if not unread_notif_count %}hidden{% endif %}">
+                        <span id="notif-count-number">{{ unread_notif_count|default:"0" }}</span> Yeni
+                    </span>
+                </div>
+
+                <div id="notif-list" class="max-h-80 overflow-y-auto custom-scrollbar">
+                    {% if latest_notifications %}
+                        {% for n in latest_notifications %}
+                        <a href="{% url 'backoffice:notification_click' n.id %}" 
+                            class="block px-4 py-3 transition-all duration-300 border-b border-borderline/50 last:border-0 
+                                    {% if not n.is_read %}border-l-4 border-l-accent bg-main/40 hover:bg-hover opacity-100{% else %}border-l-4 border-l-transparent bg-transparent hover:bg-hover/50 opacity-50 grayscale{% endif %}">
+                                <div class="flex items-start gap-3">
+                                    <div class="mt-1 {{ n.icon_color|default:'text-accent' }}"><i class="{{ n.icon|default:'fa-solid fa-bell' }}"></i></div>
+                                    <div>
+                                        <p class="text-[13px] font-medium text-primary flex items-center gap-2">
+                                            {{ n.title|safe }}
+                                            {% if not n.is_read %}
+                                                <span class="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>
+                                            {% endif %}
+                                        </p>
+                                        <p class="text-xs text-muted mt-0.5 truncate w-56">{{ n.message }}</p>
+                                        <p class="text-[10px] text-muted mt-1 font-bold opacity-50">{{ n.created_at|date:"d M Y, H:i" }}</p>
+                                    </div>
+                                </div>
+                            </a>
+                        {% endfor %}
+                    {% else %}
+                        <div id="empty-notif" class="px-4 py-8 text-center text-muted flex flex-col items-center">
+                            <i class="fa-regular fa-bell-slash text-2xl mb-2 opacity-50"></i>
+                            <span class="text-sm">Henüz yeni bildirim yok.</span>
+                        </div>
+                    {% endif %}
+                </div>
+
+                <div class="p-2 border-t border-borderline bg-main">
+                    <a href="{% url 'backoffice:notification_list' %}" class="block text-center py-2 text-xs font-bold text-accent hover:bg-hover rounded-lg transition-colors">
+                        Tüm Bildirimleri Görüntüle
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="relative">
+            <button onclick="toggleAdminMenu(event)" class="flex items-center gap-3 hover:bg-hover p-2 rounded-xl transition-colors cursor-pointer outline-none group border border-transparent hover:border-borderline">
+                <div class="text-right hidden md:block">
+                    <p class="text-sm font-bold text-primary">{{ request.user.username }}</p>
+                    <p class="text-[11px] text-accent font-bold uppercase tracking-widest mt-0.5">
+                        {{ request.user.get_role_display|default:"Kullanıcı" }}
+                    </p>
+                </div>
+                <div class="w-10 h-10 md:w-11 md:h-11 rounded-xl bg-accent text-onAccent flex items-center justify-center font-bold shadow-lg group-hover:scale-105 transition-transform">
+                    {{ request.user.username|make_list|first|upper }}
+                </div>
+                <i class="fa-solid fa-chevron-down text-xs text-muted ml-1 group-hover:text-primary transition-colors hidden md:block"></i>
+            </button>
+
+            <div id="admin-dropdown-menu" class="hidden absolute top-full right-0 mt-2 w-64 bg-panel border border-borderline rounded-2xl shadow-2xl overflow-hidden z-50 animate-fade-in origin-top-right">
+                
+                <div class="p-4 bg-main/30 border-b border-borderline">
+                    <label class="block text-[10px] text-muted font-bold mb-2 uppercase tracking-widest">Tema Görünümü</label>
+                    <select onchange="setTheme(this.options[this.selectedIndex].value, this.options[this.selectedIndex].getAttribute('data-css'))" class="w-full bg-main border border-borderline rounded-lg text-xs p-2.5 text-primary focus:outline-none focus:border-accent shadow-inner mb-4 cursor-pointer">
+                        {% if available_themes %}
+                            {% for theme_item in available_themes %}
+                            <option value="{{ theme_item.code }}" data-css="{{ theme_item.css_filename }}" {% if request.user.theme == theme_item %}selected{% endif %}>
+                                {{ theme_item.name }}
+                            </option>
+                            {% endfor %}
+                        {% else %}
+                            <option value="dark" data-css="dark.css" selected>Karanlık (Varsayılan)</option>
+                            <option value="light" data-css="light.css">Aydınlık</option>
+                            <option value="cyber" data-css="cyber.css">Siberpunk</option>
+                        {% endif %}
+                    </select>
+
+                    <label class="block text-[10px] text-muted font-bold mb-2 uppercase tracking-widest">Yazı Tipi</label>
+                    <select onchange="setFont(this.value)" class="w-full bg-main border border-borderline rounded-lg text-xs p-2.5 text-primary focus:outline-none focus:border-accent shadow-inner cursor-pointer">
+                        <option value="">Varsayılan (Inter)</option>
+                        {% for font_item in available_fonts %}
+                            <option value="{{ font_item.id }}" {% if request.user.font == font_item %}selected{% endif %}>
+                                {{ font_item.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <div class="p-2">
+                    <a href="{% url 'accounts:logout' %}" class="flex items-center gap-3 w-full p-3 rounded-xl hover:bg-red-500/10 text-sm font-bold text-red-500 transition-colors">
+                        <div class="w-8 h-8 rounded-lg bg-red-500/10 flex items-center justify-center text-red-500"><i class="fa-solid fa-arrow-right-from-bracket"></i></div>
+                        Çıkış Yap
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>

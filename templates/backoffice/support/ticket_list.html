@@ -1,0 +1,214 @@
+{% extends 'backoffice/base.html' %}
+{% block header_title %}Destek Talepleri{% endblock %}
+{% block title %}Destek Talepleri{% endblock %}
+
+{% block content %}
+<div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+    <div class="relative w-full sm:w-72 shrink-0">
+        <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-muted"></i>
+        <input type="text" id="searchInput" onkeyup="filterTable()" placeholder="Gönderen veya mesaj ara..." class="w-full bg-panel border border-borderline rounded-xl pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:border-accent transition-colors text-primary shadow-sm">
+    </div>
+</div>
+
+<div class="bg-panel border border-borderline rounded-2xl overflow-x-auto custom-scrollbar shadow-sm w-full">
+    <table class="w-full min-w-max text-left" id="dataTable">
+        <thead class="bg-hover border-b border-borderline">
+            <tr>
+                <th class="p-4 text-xs font-bold uppercase text-muted whitespace-nowrap">Gönderen</th>
+                <th class="p-4 text-xs font-bold uppercase text-muted hidden md:table-cell whitespace-nowrap">Mesaj Özeti</th>
+                <th class="p-4 text-xs font-bold uppercase text-muted whitespace-nowrap">Tarih</th>
+                <th class="p-4 text-xs font-bold uppercase text-muted text-center whitespace-nowrap">Durum</th>
+                <th class="p-4 text-xs font-bold uppercase text-muted text-right whitespace-nowrap">İşlem</th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-borderline">
+            {% for ticket in tickets %}
+            <tr class="hover:bg-hover/50 transition-colors row-item">
+                <td class="p-4 whitespace-nowrap">
+                    <div class="font-bold text-primary search-target">{{ ticket.get_sender_name }}</div>
+                    <div class="text-[11px] text-muted">{{ ticket.get_sender_email }}</div>
+                </td>
+                <td class="p-4 text-sm text-primary max-w-xs truncate hidden md:table-cell search-target">
+                    <span class="font-bold text-accent">{{ ticket.subject }}</span>: {{ ticket.message }}
+                </td>
+                <td class="p-4 text-sm text-muted whitespace-nowrap">
+                    {{ ticket.created_at|date:"d M Y, H:i" }}
+                </td>
+                <td class="p-4 text-center whitespace-nowrap">
+                    {% if ticket.status == 'new' %}
+                        <span class="text-[10px] bg-red-500/10 text-red-500 px-3 py-1.5 rounded-full font-bold border border-red-500/20 shadow-sm"><i class="fa-solid fa-bell mr-1 animate-pulse"></i> YENİ</span>
+                    {% elif ticket.status == 'in_progress' %}
+                        <span class="text-[10px] bg-yellow-500/10 text-yellow-500 px-3 py-1.5 rounded-full font-bold border border-yellow-500/20 shadow-sm"><i class="fa-solid fa-spinner fa-spin mr-1"></i> İNCELENİYOR</span>
+                    {% else %}
+                        <span class="text-[10px] bg-green-500/10 text-green-500 px-3 py-1.5 rounded-full font-bold border border-green-500/20 shadow-sm"><i class="fa-solid fa-check-double mr-1"></i> ÇÖZÜLDÜ</span>
+                    {% endif %}
+                </td>
+                <td class="p-4 text-right flex justify-end gap-3 whitespace-nowrap">
+                    <button id="btn-view-{{ ticket.id }}" onclick="openTicketModal('{{ ticket.id }}', '{{ ticket.get_sender_name|escapejs }}', '{{ ticket.get_sender_email|escapejs }}', '{{ ticket.subject|escapejs }}', '{{ ticket.message|escapejs }}', '{{ ticket.status }}')" class="text-accent hover:text-accentHover text-sm font-bold flex items-center gap-1 transition-colors">
+                        <i class="fa-solid fa-eye"></i> İncele
+                    </button>
+                    
+                    {% if request.user.role == 'admin' %}<button onclick="executeAjaxAction(event, '{% url 'backoffice:ticket_delete' ticket.id %}', '{{ csrf_token }}', 'Bu talebi kalıcı olarak silmek istediğinize emin misiniz?', this)" class="text-red-500 hover:text-red-400 text-sm font-bold flex items-center gap-1 transition-colors" title="Sil">
+                        <i class="fa-solid fa-trash-can"></i> Sil
+                    </button>{% endif %}
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="5" class="p-8 text-center text-muted">
+                    <i class="fa-solid fa-inbox text-3xl mb-2 opacity-50"></i>
+                    <p class="text-sm">Henüz hiçbir destek talebi bulunmuyor.</p>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div id="ticketModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 transition-opacity">
+    <div class="bg-panel border border-borderline w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden animate-fade-in flex flex-col max-h-[90vh]">
+        
+        <div class="px-6 py-4 border-b border-borderline flex justify-between items-center bg-hover shrink-0">
+            <h3 class="font-bold text-lg text-primary flex items-center gap-2">
+                <i class="fa-solid fa-ticket text-accent"></i> <span>Talep Detayı</span>
+            </h3>
+            <button onclick="closeTicketModal()" class="text-muted hover:text-red-500 transition-colors">
+                <i class="fa-solid fa-xmark text-xl"></i>
+            </button>
+        </div>
+
+        <div class="p-6 overflow-y-auto custom-scrollbar flex-1">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                <div>
+                    <label class="block text-[10px] font-bold text-muted uppercase tracking-widest mb-1.5">Gönderen</label>
+                    <div id="t_sender" class="bg-main border border-borderline rounded-xl px-4 py-3 text-sm text-primary font-bold truncate"></div>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold text-muted uppercase tracking-widest mb-1.5">E-Posta Adresi</label>
+                    <div id="t_email" class="bg-main border border-borderline rounded-xl px-4 py-3 text-sm text-primary truncate"></div>
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <label class="block text-[10px] font-bold text-muted uppercase tracking-widest mb-1.5">Konu</label>
+                <div id="t_subject" class="bg-main border border-borderline rounded-xl px-4 py-3 text-sm text-accent font-bold"></div>
+            </div>
+
+            <div class="mb-6">
+                <label class="block text-[10px] font-bold text-muted uppercase tracking-widest mb-1.5">Mesaj İçeriği</label>
+                <div id="t_message" class="bg-main border border-borderline rounded-xl px-4 py-4 text-sm text-primary whitespace-pre-wrap leading-relaxed min-h-[100px] max-h-64 overflow-y-auto custom-scrollbar"></div>
+            </div>
+
+            <form id="ticketForm" method="POST" action="" onsubmit="submitAjaxForm(event, this)">
+                {% csrf_token %}
+                <div class="bg-hover/50 p-5 rounded-xl border border-borderline mb-4">
+                    <label class="block text-[10px] font-bold text-muted uppercase tracking-widest mb-3">Talebin Durumunu Güncelle</label>
+                    <div class="flex flex-col sm:flex-row flex-wrap gap-4">
+                        <label class="flex items-center gap-2 cursor-pointer">
+                            <input type="radio" {% if request.user.role != 'admin' %}disabled{% endif %} name="status" value="new" id="s_new" class="accent-red-500 w-4 h-4 shrink-0">
+                            <span class="text-sm font-bold text-red-500">Yeni (Bekliyor)</span>
+                        </label>
+                        <label class="flex items-center gap-2 cursor-pointer">
+                            <input type="radio" {% if request.user.role != 'admin' %}disabled{% endif %} name="status" value="in_progress" id="s_progress" class="accent-yellow-500 w-4 h-4 shrink-0">
+                            <span class="text-sm font-bold text-yellow-500">İnceleniyor</span>
+                        </label>
+                        <label class="flex items-center gap-2 cursor-pointer">
+                            <input type="radio" {% if request.user.role != 'admin' %}disabled{% endif %} name="status" value="resolved" id="s_resolved" class="accent-green-500 w-4 h-4 shrink-0">
+                            <span class="text-sm font-bold text-green-500">Çözüldü</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row justify-end gap-3 pt-2">
+                    <button type="button" onclick="closeTicketModal()" class="w-full sm:w-auto px-5 py-2.5 rounded-xl font-bold text-sm bg-hover text-muted hover:text-primary transition-colors text-center">Kapat</button>
+                    {% if request.user.role == 'admin' %}<button type="submit" id="submitBtn" class="w-full sm:w-auto px-5 py-2.5 rounded-xl font-bold text-sm bg-accent hover:bg-accentHover text-onAccent shadow-lg shadow-accent/20 transition-all active:scale-95 flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-save"></i> Durumu Kaydet
+                    </button>{% endif %}
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const modal = document.getElementById('ticketModal');
+    const form = document.getElementById('ticketForm');
+    
+    // Salt okunur veri alanları
+    const dSender = document.getElementById('t_sender');
+    const dEmail = document.getElementById('t_email');
+    const dSubject = document.getElementById('t_subject'); 
+    const dMessage = document.getElementById('t_message');
+    
+    // Radio butonları
+    const rNew = document.getElementById('s_new');
+    const rProgress = document.getElementById('s_progress');
+    const rResolved = document.getElementById('s_resolved');
+
+    function openTicketModal(id, sender, email, subject, message, status) {
+        modal.classList.remove('hidden');
+        
+        // Dinamik URL oluşturma yapısı (Eski manuel URL kaldırıldı)
+        form.action = "{% url 'backoffice:ticket_update' 0 %}".replace('0', id);
+        
+        // Verileri HTML elementlerine bas
+        dSender.innerText = sender;
+        dEmail.innerText = email;
+        dSubject.innerText = subject;
+        dMessage.innerText = message;
+        
+        // Gelen duruma göre radio butonu seç
+        if (status === 'new') rNew.checked = true;
+        else if (status === 'in_progress') rProgress.checked = true;
+        else if (status === 'resolved') rResolved.checked = true;
+    }
+
+    function closeTicketModal() {
+        modal.classList.add('hidden');
+    }
+
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape' && !modal.classList.contains('hidden')) {
+            closeTicketModal();
+        }
+    });
+
+    function filterTable() {
+        const query = document.getElementById('searchInput').value.toLowerCase();
+        const rows = document.querySelectorAll('.row-item');
+        
+        rows.forEach(row => {
+            const text = Array.from(row.querySelectorAll('.search-target'))
+                              .map(el => el.innerText.toLowerCase())
+                              .join(' ');
+            row.style.display = text.includes(query) ? '' : 'none';
+        });
+    }
+
+    // --- GÜNCELLEME: Sayfa yüklendiğinde gelen bildirim parametresini yakalayıp modalı açma ---
+    document.addEventListener("DOMContentLoaded", function() {
+        // URL'deki ?open_ticket=15 gibi bir parametreyi okur
+        const urlParams = new URLSearchParams(window.location.search);
+        const ticketIdToOpen = urlParams.get('open_ticket');
+
+        if (ticketIdToOpen) {
+            // O ID'ye sahip İncele butonunu bulur
+            const viewButton = document.getElementById(`btn-view-${ticketIdToOpen}`);
+            if (viewButton) {
+                // Sanki admin tıklamış gibi fonksiyonu çalıştırıp modalı açar
+                viewButton.click(); 
+                
+                // UX: Kullanıcı sayfayı yenilerse tekrar açılmasın diye URL'den parametreyi temizler
+                const cleanUrl = window.location.protocol + "//" + window.location.host + window.location.pathname;
+                window.history.replaceState({}, document.title, cleanUrl);
+            }
+        }
+    });
+</script>
+<style>
+    @keyframes fadeIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+    .animate-fade-in { animation: fadeIn 0.2s ease-out forwards; }
+</style>
+{% endblock %}

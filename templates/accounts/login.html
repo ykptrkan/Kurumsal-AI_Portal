@@ -1,0 +1,219 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Giriş Yap - Kurumsal AI Portal</title>
+    <link rel="stylesheet" href="{% static 'css/tailwind_compiled.css' %}">
+    <link rel="stylesheet" href="{% static 'vendor/fontawesome/css/all.min.css' %}">
+    
+    <style>
+        /* Modal Animasyonları */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95) translateY(-10px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .animate-fade-in { animation: fadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    </style>
+<link rel="stylesheet" href="{% static 'css/workspace.css' %}"></head>
+<body class="login-page bg-[#131314] min-h-[100dvh] flex items-center justify-center font-sans text-gray-100 overflow-y-auto p-4 relative">
+
+    <div class="w-full max-w-md bg-[#1e1f20] p-6 sm:p-8 rounded-2xl shadow-2xl border border-gray-800 z-10 relative">
+        <div class="text-center mb-8">
+            <i class="fa-solid fa-layer-group text-4xl text-blue-500 mb-3 drop-shadow-[0_0_15px_rgba(59,130,246,0.5)]"></i>
+            <h1 class="text-2xl font-bold text-white tracking-tight">Kurumsal AI Portal</h1>
+            <p class="text-sm text-gray-400 mt-2">Çalışma alanınıza giriş yapın.</p>
+        </div>
+
+        {% if messages %}
+            {% for message in messages %}
+                <div class="bg-red-500/10 border border-red-500/50 text-red-400 p-3 rounded-xl mb-6 text-sm text-center " role="alert">
+                    <i class="fa-solid fa-circle-exclamation mr-2"></i> {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        <form method="POST" action="">
+            {% csrf_token %}
+            
+            <div class="mb-5">
+                <label class="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-2 px-1" for="login-user">Kullanıcı adı</label>
+                <div class="relative group">
+                    <i class="fa-solid fa-user absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-600 group-focus-within:text-blue-500 transition-colors"></i>
+                    <input type="text" name="username" id="login-user" autocomplete="username" placeholder="kullanici_adi" required
+                           class="w-full bg-[#131314] text-white rounded-xl pl-12 pr-4 py-3.5 focus:outline-none focus:ring-2 focus:ring-blue-600/50 border border-gray-700 hover:border-gray-600 transition-all">
+                </div>
+            </div>
+
+            <div class="mb-8">
+                <div class="flex items-center justify-between mb-2 px-1 gap-2 flex-wrap">
+                    <label class="block text-xs font-bold text-gray-400 uppercase tracking-widest" for="login-password">Parola</label>
+                    <button type="button" onclick="toggleTicketModal()" class="text-xs text-blue-500 hover:text-blue-400 font-medium transition-colors">
+                        Şifrenizi mi unuttunuz?
+                    </button>
+                </div>
+                <div class="relative group">
+                    <i class="fa-solid fa-lock absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-600 group-focus-within:text-blue-500 transition-colors"></i>
+                    <input type="password" name="password" id="login-password" autocomplete="current-password" placeholder="••••••••" required
+                           class="w-full bg-[#131314] text-white rounded-xl pl-12 pr-4 py-3.5 focus:outline-none focus:ring-2 focus:ring-blue-600/50 border border-gray-700 hover:border-gray-600 transition-all">
+                </div>
+            </div>
+
+            <button type="submit" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-4 rounded-xl transition-all duration-300 shadow-lg shadow-blue-900/20 active:scale-[0.98]">
+                Sisteme Giriş Yap
+            </button>
+        </form>
+
+
+    </div>
+
+    <div id="ticket-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 transition-opacity">
+        <div class="bg-[#1e1f20] border border-gray-800 w-full max-w-md rounded-2xl shadow-2xl p-6 relative animate-fade-in max-h-[90vh] overflow-y-auto">
+            <button onclick="toggleTicketModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white transition-colors">
+                <i class="fa-solid fa-xmark text-xl"></i>
+            </button>
+            
+            <div class="mb-6">
+                <h3 class="text-xl font-bold text-white mb-2 flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-lg bg-blue-500/10 text-blue-500 flex items-center justify-center border border-blue-500/20 shrink-0">
+                        <i class="fa-solid fa-headset text-sm"></i>
+                    </div>
+                    Destek Talebi
+                </h3>
+                <p class="text-xs text-gray-400 leading-relaxed">Sisteme giriş yapamıyorsanız IT departmanına bir destek talebi bırakın.</p>
+            </div>
+            
+            <form id="ticket-form" onsubmit="submitTicket(event)">
+                {% csrf_token %}
+                <div class="space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5 px-1">Ad Soyad</label>
+                            <input type="text" id="ticket-name" required class="w-full bg-[#131314] text-white border border-gray-700 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600/50 hover:border-gray-600 transition-all">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5 px-1">İletişim (E-Posta)</label>
+                            <input type="email" id="ticket-email" required class="w-full bg-[#131314] text-white border border-gray-700 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600/50 hover:border-gray-600 transition-all">
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5 px-1">Konu</label>
+                        <select id="ticket-subject" required class="w-full bg-[#131314] text-white border border-gray-700 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600/50 hover:border-gray-600 transition-all cursor-pointer appearance-none">
+                            <option value="Şifre Sıfırlama Talebi">Şifremi Unuttum / Sıfırlama</option>
+                            <option value="Hesap Kilitlendi">Hesabım Kilitlendi</option>
+                            <option value="Sisteme Erişim Sorunu">Sisteme Giremiyorum</option>
+                            <option value="Diğer">Diğer Sorunlar</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5 px-1">Detaylı Mesajınız</label>
+                        <textarea id="ticket-message" required rows="3" class="w-full bg-[#131314] text-white border border-gray-700 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600/50 hover:border-gray-600 transition-all resize-none" placeholder="Örn: Şifremi unuttum, sıfırlayabilir misiniz?"></textarea>
+                    </div>
+                    
+                    <button type="submit" id="ticket-submit-btn" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-3.5 rounded-xl transition-all flex items-center justify-center gap-2 mt-2 shadow-lg shadow-blue-900/20 active:scale-[0.98]">
+                        <i class="fa-solid fa-paper-plane text-sm"></i> Talebi Gönder
+                    </button>
+                    
+                    <div id="ticket-feedback" class="hidden text-center text-sm font-medium p-4 rounded-xl mt-4"></div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function toggleTicketModal() {
+            const modal = document.getElementById('ticket-modal');
+            modal.classList.toggle('hidden');
+            
+            // Modal kapatılırken formu temizle ve eski haline getir
+            if (modal.classList.contains('hidden')) {
+                document.getElementById('ticket-form').reset();
+                document.getElementById('ticket-feedback').classList.add('hidden');
+                document.getElementById('ticket-submit-btn').classList.remove('hidden');
+            }
+        }
+
+        async function submitTicket(e) {
+            e.preventDefault();
+            
+            const btn = document.getElementById('ticket-submit-btn');
+            const feedback = document.getElementById('ticket-feedback');
+            
+            // Yüklenme efekti
+            const originalBtnContent = btn.innerHTML;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> İletiliyor...';
+            btn.disabled = true;
+            feedback.classList.add('hidden'); // Yeni denemede eski mesajı gizle
+
+            const data = {
+                name: document.getElementById('ticket-name').value,
+                email: document.getElementById('ticket-email').value,
+                subject: document.getElementById('ticket-subject').value,
+                message: document.getElementById('ticket-message').value
+            };
+
+            const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+
+            try {
+                const response = await fetch('/support/create-ajax/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': csrfToken
+                    },
+                    body: JSON.stringify(data)
+                });
+
+                // Sunucu 500 HTML dönerse crash olmasını engelle
+                if (!response.ok && response.status !== 400) {
+                    throw new Error("Sunucu Hatası");
+                }
+
+                const result = await response.json();
+
+                btn.classList.add('hidden');
+                feedback.classList.remove('hidden');
+
+                if (result.status === 'success') {
+                    feedback.className = 'text-center text-sm font-bold text-emerald-500 bg-emerald-500/10 border border-emerald-500/20 p-4 rounded-xl mt-4';
+                    feedback.innerHTML = '<i class="fa-solid fa-circle-check text-3xl block mb-2 mx-auto"></i>' + result.message;
+                    
+                    // 3.5 Saniye sonra modalı otomatik kapat
+                    setTimeout(toggleTicketModal, 3500); 
+                } else {
+                    feedback.className = 'text-center text-sm font-bold text-red-500 bg-red-500/10 border border-red-500/20 p-4 rounded-xl mt-4';
+                    feedback.innerText = result.message;
+                    
+                    // Hata olursa butonu geri getir
+                    btn.classList.remove('hidden');
+                    btn.innerHTML = originalBtnContent;
+                    btn.disabled = false;
+                }
+
+            } catch (error) {
+                console.error("Hata:", error);
+                feedback.classList.remove('hidden');
+                feedback.className = 'text-center text-sm font-bold text-red-500 bg-red-500/10 border border-red-500/20 p-4 rounded-xl mt-4';
+                feedback.innerText = 'Sunucuya bağlanılamadı. Lütfen daha sonra tekrar deneyin.';
+                
+                btn.classList.remove('hidden');
+                btn.innerHTML = originalBtnContent;
+                btn.disabled = false;
+            }
+        }
+
+        // ESC tuşuna basılınca modal kapansın
+        document.onkeydown = function(evt) {
+            if (evt.keyCode == 27) { // 27 = ESC
+                const modal = document.getElementById('ticket-modal');
+                if (!modal.classList.contains('hidden')) {
+                    toggleTicketModal();
+                }
+            }
+        };
+    </script>
+</body>
+</html>

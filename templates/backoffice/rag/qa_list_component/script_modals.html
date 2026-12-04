@@ -1,0 +1,93 @@
+<script>
+    // ==========================================
+    // QA (SORU-CEVAP) EKLENTİ MODALI
+    // ==========================================
+    const modal = document.getElementById('qaModal');
+    const form = document.getElementById('qaForm');
+    const title = document.getElementById('modalTitle').querySelector('span');
+    const btn = document.getElementById('submitBtn');
+    
+    const iGem = document.getElementById('m_gem');
+    const iQuestion = document.getElementById('m_question');
+    const iAnswer = document.getElementById('m_answer');
+
+    function openQaModal(btnElement, mode) {
+        modal.classList.remove('hidden');
+        
+        if (mode === 'add') {
+            title.innerText = 'Manuel Soru-Cevap Ekle';
+            btn.innerHTML = isAdmin ? 'Kaydet' : 'Onaya Gönder';
+            
+            form.action = "{% url 'backoffice:qa_add' %}";
+            iGem.disabled = false; 
+            iQuestion.value = '';
+            iAnswer.value = '';
+        } else {
+            title.innerText = 'Eğitim Verisini Düzenle';
+            btn.innerHTML = isAdmin ? 'Güncelle' : 'Onaya Gönder';
+            
+            const id = btnElement.getAttribute('data-id');
+            form.action = "{% url 'backoffice:qa_edit' 0 %}".replace('0', id);
+            
+            iGem.value = btnElement.getAttribute('data-gem');
+            iGem.setAttribute('readonly', 'readonly');
+            iGem.style.pointerEvents = 'none'; 
+            iGem.style.opacity = '0.7';
+
+            iQuestion.value = btnElement.getAttribute('data-question');
+            iAnswer.value = btnElement.getAttribute('data-answer');
+        }
+    }
+
+    function closeQaModal() {
+        modal.classList.add('hidden');
+        iGem.removeAttribute('readonly');
+        iGem.style.pointerEvents = 'auto';
+        iGem.style.opacity = '1';
+    }
+
+    // ==========================================
+    // BELGE ÖNİZLEME (PREVIEW) MODALI
+    // ==========================================
+    function previewDocument(docId) {
+        const pModal = document.getElementById('previewModal');
+        const pContent = document.getElementById('previewContent');
+        const pTitle = document.getElementById('previewTitle');
+
+        pContent.innerText = "Belge içeriği yükleniyor, lütfen bekleyin...";
+        pModal.classList.remove('hidden');
+
+        fetch(`/admin/rag/document/preview/${docId}/`, {
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'success') {
+                pTitle.innerText = data.filename;
+                pContent.innerText = data.content;
+            } else {
+                pContent.innerText = "Hata: " + data.message;
+                showToast(data.message, "error");
+            }
+        })
+        .catch(err => {
+            console.error(err);
+            pContent.innerText = "Sunucuyla iletişim kurulamadı. Lütfen tekrar deneyin.";
+            showToast("Sunucuyla iletişim kurulamadı.", "error");
+        });
+    }
+
+    function closePreviewModal() {
+        document.getElementById('previewModal').classList.add('hidden');
+    }
+
+    // ==========================================
+    // KLAVYE (ESC) KONTROLLERİ
+    // ==========================================
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            if (!modal.classList.contains('hidden')) closeQaModal();
+            if (!document.getElementById('previewModal').classList.contains('hidden')) closePreviewModal();
+        }
+    });
+</script>

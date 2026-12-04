@@ -1,0 +1,13 @@
+:root {
+    --bg-main: #2d131a;
+    --bg-panel: #3d1b25;
+    --bg-hover: #4d2430;
+    --border-line: #6b3544;
+    --text-primary: #fce7ec;
+    --text-muted: #dca3b1;
+    --accent: #f43f5e; /* Canlı gül kurusu / yakut rengi */
+    --accent-hover: #e11d48;
+    --header-bg: rgba(45, 19, 26, 0.85);
+    /* Kırmızımsı butonun üzerinde beyaz yazılar harika durur */
+    --text-on-accent: #ffffff;
+}

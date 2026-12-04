@@ -1,0 +1,29 @@
+{% extends 'backoffice/base.html' %}
+{% load static %}
+
+{% block title %}Dashboard - Yönetim Paneli{% endblock %}
+{% block header_title %}Sistem Analitiği & Maliyet Kontrolü{% endblock %}
+
+{% block content %}
+<script src="{% static 'vendor/chartjs/chart.umd.min.js' %}"></script>
+
+<!-- Ortak ChartJS Ayarları ve Renkleri -->
+{% include 'backoffice/dashboard_component/chart_globals.html' %}
+
+<div class="pb-20">
+    <!-- Üst İstatistik Kartları -->
+    {% include 'backoffice/dashboard_component/stats_cards.html' %}
+
+    <!-- Orta Satır: Trend ve Pasta Grafik -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+        {% include 'backoffice/dashboard_component/chart_trend.html' %}
+        {% include 'backoffice/dashboard_component/chart_dept_pie.html' %}
+    </div>
+
+    <!-- Alt Satır: Çubuk Grafik ve Son Aktiviteler -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {% include 'backoffice/dashboard_component/chart_gem_bar.html' %}
+        {% include 'backoffice/dashboard_component/recent_activities.html' %}
+    </div>
+</div>
+{% endblock %}

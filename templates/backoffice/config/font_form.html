@@ -1,0 +1,101 @@
+{% extends "backoffice/base.html" %}
+{% block header_title %}{{ title|default:"Font Yönetimi" }}{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl bg-panel border border-borderline rounded-2xl p-6 md:p-8 shadow-sm">
+    <form method="POST" class="space-y-6" enctype="multipart/form-data" onsubmit="submitAjaxForm(event, this)">
+        {% csrf_token %}
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+                <label class="block text-xs font-bold text-muted uppercase tracking-wider mb-2">Font Adı (Görünür İsim)</label>
+                {{ form.name }}
+                <p class="text-[10px] text-muted mt-1">Örn: Inter Regular, Roboto Kalın</p>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-muted uppercase tracking-wider mb-2">CSS Font Family</label>
+                {{ form.font_family }}
+                <p class="text-[10px] text-muted mt-1">Örn: Inter, Roboto, sans-serif</p>
+            </div>
+        </div>
+
+        <div class="space-y-4 p-5 bg-main/50 rounded-xl border border-borderline">
+            <label class="block text-xs font-bold text-accent uppercase tracking-wider">Font Dosyası Yükle</label>
+            
+            <div class="bg-main border border-dashed border-borderline rounded-xl p-6 text-center relative hover:border-accent hover:bg-hover cursor-pointer group transition-colors">
+                <input type="file" name="upload_file" id="fontFileInput" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" accept=".ttf,.otf,.woff,.woff2" onchange="updateFileName(this)">
+                
+                <i class="fa-solid fa-cloud-arrow-up text-3xl text-muted group-hover:text-accent mb-2 transition-colors"></i>
+                <p class="text-sm font-bold text-primary" id="fileNameDisplay">Sistemden Font Seçin veya Sürükleyin (.ttf, .woff)</p>
+                <p class="text-[10px] text-muted mt-2">
+                    {% if request.user.role == 'admin' %}
+                        <span class="text-green-500 font-bold"><i class="fa-solid fa-check"></i> Onaylandığında otomatik olarak static/fonts/ klasörüne işlenir.</span>
+                    {% else %}
+                        <span class="text-yellow-500 font-bold"><i class="fa-solid fa-clock"></i> Admin onayına gönderilir (Shadow File).</span>
+                    {% endif %}
+                </p>
+            </div>
+
+            <div>
+                <label class="block text-[10px] font-bold text-muted uppercase tracking-wider mb-2">Font Dosya Adı (Otomatik Dolar)</label>
+                {{ form.font_filename }}
+                <p class="text-[10px] text-muted mt-1">Eğer dosya zaten sunucuda yüklüyse adını elle yazabilirsiniz (Örn: Inter.ttf).</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-3 p-4 bg-main rounded-xl border border-borderline">
+            {{ form.is_active }}
+            <label class="text-sm font-bold text-primary cursor-pointer">Bu fontu kullanıma aç (Aktif yap)</label>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-4 pt-4 border-t border-borderline">
+            <button type="submit" class="flex-1 py-3 bg-accent hover:bg-accentHover text-onAccent font-bold rounded-xl shadow-lg transition-transform active:scale-95 flex items-center justify-center gap-2">
+                {% if request.user.role == 'admin' %}
+                    <i class="fa-solid fa-floppy-disk"></i> Kaydet / Güncelle
+                {% else %}
+                    <i class="fa-solid fa-paper-plane"></i> Onaya Gönder
+                {% endif %}
+            </button>
+            
+            <a href="{% url 'backoffice:font_list' %}" class="px-6 py-3 bg-main hover:bg-hover text-primary font-bold rounded-xl transition-colors border border-borderline text-center flex items-center justify-center gap-2">
+                <i class="fa-solid fa-xmark"></i> İptal
+            </a>
+        </div>
+    </form>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function updateFileName(input) {
+        const display = document.getElementById('fileNameDisplay');
+        const filenameInput = document.querySelector('input[name="font_filename"]'); 
+        
+        if (input.files && input.files.length > 0) {
+            const fileName = input.files[0].name;
+            display.innerHTML = '<i class="fa-solid fa-file-check mr-2"></i>' + fileName;
+            display.classList.add('text-green-500');
+            
+            if (filenameInput) {
+                filenameInput.value = fileName;
+            }
+        } else {
+            display.innerText = 'Sistemden Font Seçin veya Sürükleyin (.ttf, .woff)';
+            display.classList.remove('text-green-500');
+        }
+    }
+    
+    document.addEventListener("DOMContentLoaded", function() {
+        const inputs = document.querySelectorAll('input[type="text"]');
+        inputs.forEach(input => {
+            input.classList.add('w-full', 'bg-main', 'border', 'border-borderline', 'rounded-xl', 'px-4', 'py-2.5', 'text-sm', 'text-primary', 'focus:outline-none', 'focus:border-accent', 'transition-all');
+        });
+        
+        const checkboxes = document.querySelectorAll('input[type="checkbox"]');
+        checkboxes.forEach(cb => {
+            cb.classList.add('w-5', 'h-5', 'accent-accent', 'bg-main', 'border-borderline', 'rounded', 'cursor-pointer');
+        });
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,12 @@
+name: kurumsal_ai-portal-demo
+services:
+  portal:
+    build:
+      context: .
+      target: web
+    ports:
+      - "127.0.0.1:2026:2026"
+    volumes:
+      - portal-data:/data
+volumes:
+  portal-data:

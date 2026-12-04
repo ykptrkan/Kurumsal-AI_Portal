@@ -1,0 +1,9 @@
+{% include 'chats/chat_room_component/chat_styles.html' %}
+
+{% include 'chats/chat_room_component/script_globals.html' %}
+
+{% if active_session %}
+    {% include 'chats/chat_room_component/script_active_chat.html' %}
+{% else %}
+    {% include 'chats/chat_room_component/script_start_chat.html' %}
+{% endif %}

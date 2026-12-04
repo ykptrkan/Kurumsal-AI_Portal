@@ -1,0 +1,130 @@
+{% extends 'base.html' %}
+{% block title %}Hesap Ayarları - AI Portal{% endblock %}
+
+{% block content %}
+<div class="flex-1 overflow-y-auto p-4 md:p-8 bg-main transition-colors h-[100dvh]">
+    <div class="max-w-2xl mx-auto pb-10">
+        
+        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-8 gap-4">
+            <h2 class="text-xl md:text-2xl font-bold text-primary flex items-center gap-3">
+                <i class="fa-solid fa-user-gear text-accent"></i> Hesap Ayarları
+            </h2>
+            <a href="{% url 'chats:chat_room' %}" class="w-full sm:w-auto text-center px-4 py-2 bg-panel sm:bg-transparent border sm:border-transparent border-borderline rounded-lg text-sm text-muted hover:text-primary transition-colors font-medium">
+                <i class="fa-solid fa-arrow-left mr-2"></i> Sohbete Dön
+            </a>
+        </div>
+
+        {% if messages %}
+            {% for message in messages %}
+                <div class="mb-6 p-4 rounded-xl {% if message.tags == 'success' %}bg-green-500/10 text-green-500 border border-green-500/20{% else %}bg-red-500/10 text-red-500 border border-red-500/20{% endif %} text-sm font-medium">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        <div class="space-y-6">
+            <div class="bg-panel rounded-2xl border border-borderline p-5 md:p-6 shadow-md transition-colors">
+                <h3 class="text-sm font-bold text-muted uppercase tracking-widest mb-6">Kurumsal Bilgiler</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-[11px] font-bold text-muted uppercase mb-1.5">Kullanıcı Adı</label>
+                        <p class="text-primary font-medium">{{ user.username }}</p>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-muted uppercase mb-1.5">Departman</label>
+                        <p class="text-accent font-bold">{{ user.department.name|default:"Atanmamış" }}</p>
+                    </div>
+                    <div class="col-span-1 sm:col-span-2">
+                        <label class="block text-[11px] font-bold text-muted uppercase mb-1.5">E-posta Adresi</label>
+                        <p class="text-primary font-medium break-all">{{ user.email|default:"E-posta belirtilmemiş" }}</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-5 md:p-6 bg-panel border border-borderline rounded-2xl shadow-md transition-colors">
+                <h3 class="text-sm font-bold text-muted uppercase tracking-widest mb-6">Arayüz Tercihleri</h3>
+                
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 md:gap-6">
+                    <div>
+                        <label class="block text-xs font-bold text-muted uppercase tracking-wider mb-2">Tema Görünümü</label>
+                        <select onchange="setTheme(this.options[this.selectedIndex].value, this.options[this.selectedIndex].getAttribute('data-css'))" class="w-full bg-main border border-borderline rounded-xl p-3 text-sm text-primary focus:outline-none focus:border-accent shadow-inner cursor-pointer appearance-none">
+                            {% if available_themes %}
+                                {% for theme_item in available_themes %}
+                                <option value="{{ theme_item.code }}" data-css="{{ theme_item.css_filename }}" {% if request.user.theme == theme_item %}selected{% endif %}>
+                                    {{ theme_item.name }}
+                                </option>
+                                {% endfor %}
+                            {% else %}
+                                <option value="dark" data-css="dark.css" selected>Karanlık (Varsayılan)</option>
+                                <option value="light" data-css="light.css">Aydınlık</option>
+                                <option value="cyber" data-css="cyber.css">Siberpunk</option>
+                            {% endif %}
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-muted uppercase tracking-wider mb-2">Yazı Tipi</label>
+                        <select onchange="setFont(this.value)" class="w-full bg-main border border-borderline rounded-xl p-3 text-sm text-primary focus:outline-none focus:border-accent shadow-inner cursor-pointer appearance-none">
+                            <option value="">Varsayılan (Inter)</option>
+                            {% for font_item in available_fonts %}
+                                <option value="{{ font_item.id }}" {% if request.user.font == font_item %}selected{% endif %}>
+                                    {{ font_item.name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                
+                <div class="bg-panel rounded-2xl border border-borderline p-5 md:p-6 shadow-md transition-colors flex flex-col">
+                    <h3 class="text-sm font-bold text-muted uppercase tracking-widest mb-6">Şifre Güncelleme</h3>
+                    <form method="POST" class="space-y-5 flex-1 flex flex-col">
+                        {% csrf_token %}
+                        <div class="space-y-4 flex-1">
+                            {% for field in form %}
+                                <div>
+                                    <label class="block text-[11px] font-bold text-muted uppercase tracking-wider mb-2">{{ field.label }}</label>
+                                    <input type="{{ field.field.widget.input_type }}" 
+                                           name="{{ field.name }}"
+                                           class="w-full bg-main border border-borderline text-primary rounded-xl px-4 py-3 focus:outline-none focus:border-accent transition-colors text-sm shadow-inner">
+                                    {% if field.errors %}
+                                        <p class="text-red-500 text-[10px] mt-1.5 font-bold">{{ field.errors.0 }}</p>
+                                    {% endif %}
+                                </div>
+                            {% endfor %}
+                        </div>
+                        <button type="submit" class="w-full bg-accent hover:bg-accentHover text-onAccent font-bold py-3.5 rounded-xl transition-transform active:scale-95 mt-6 shadow-lg shadow-accent/20">
+                            Şifreyi Güncelle
+                        </button>
+                    </form>
+                </div>
+
+                <div class="bg-panel border border-borderline rounded-2xl p-5 md:p-6 flex flex-col justify-between transition-all hover:border-accent/50 shadow-md hover:shadow-lg">
+                    <div>
+                        <div class="flex items-center gap-4 mb-5">
+                            <div class="w-12 h-12 rounded-xl bg-accent/10 flex items-center justify-center text-accent text-xl shrink-0">
+                                <i class="fa-solid fa-laptop-mobile"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-base font-bold text-primary tracking-tight">Bağlı Cihazlar</h3>
+                                <p class="text-[11px] text-muted font-bold uppercase tracking-widest mt-1">Oturum Yönetimi</p>
+                            </div>
+                        </div>
+                        <p class="text-sm text-muted mb-6 leading-relaxed">
+                            Hesabınıza giriş yapılan bilgisayar ve mobil cihazları inceleyin. Size ait olmayan veya şüpheli bulduğunuz oturumları tek tıkla sistemden uzaklaştırın.
+                        </p>
+                    </div>
+
+                    <a href="{% url 'accounts:active_sessions' %}" class="w-full inline-flex items-center justify-center gap-2 px-4 py-3.5 bg-main border border-borderline hover:border-accent text-primary hover:text-accent rounded-xl text-sm font-bold transition-all active:scale-[0.98] group mt-auto">
+                        Cihazları Yönet <i class="fa-solid fa-arrow-right text-xs transition-transform group-hover:translate-x-1"></i>
+                    </a>
+                </div>
+
+            </div>
+        </div>
+        
+    </div>
+</div>
+{% endblock %}

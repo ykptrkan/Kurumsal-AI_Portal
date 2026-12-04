@@ -1,0 +1,13 @@
+:root {
+    --bg-main: #000000;
+    --bg-panel: #111111;
+    --bg-hover: #222222;
+    --border-line: #333333;
+    --text-primary: #ededed;
+    --text-muted: #a1a1aa;
+    --accent: #fafafa;
+    --accent-hover: #cccccc;
+    --header-bg: rgba(0, 0, 0, 0.85);
+    /* Buton rengi bembeyaz (#fafafa) olduğu için içindeki yazı mecburen simsiyah olmalıdır */
+    --text-on-accent: #000000;
+}

@@ -1,0 +1,294 @@
+<script>
+    const chatContainer = document.getElementById('drop-zone');
+    const messageList = document.getElementById('message-list');
+    const userInput = document.getElementById('user-input');
+    const sendBtn = document.getElementById('send-btn');
+    const fileInput = document.getElementById('file-input');
+
+    if(document.getElementById('attach-btn')) document.getElementById('attach-btn').addEventListener('click', () => fileInput.click());
+    if(fileInput) fileInput.addEventListener('change', function() { if(this.files[0]) processFile(this.files[0], false); });
+
+    function toggleFilesPanel() { 
+        const panel = document.getElementById('files-panel');
+        if (panel) {
+            panel.classList.toggle('translate-x-full'); 
+        }
+    }
+    
+    function scrollToBottom() { 
+        if(chatContainer) {
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+    }
+
+    marked.setOptions({ breaks: false, gfm: true, highlight: (c, l) => hljs.highlight(c, {language: hljs.getLanguage(l)?l:'plaintext'}).value });
+    function cleanAIContent(t) { return t.replace(/\n{3,}/g, '\n\n').trim(); }
+
+    function enhanceCodeBlocks(container) {
+        container.querySelectorAll('pre code').forEach(block => {
+            if (block.closest('.code-wrapper')) return;
+            const pre = block.parentElement;
+            const wrapper = document.createElement('div');
+            wrapper.className = 'code-wrapper shadow-lg';
+            
+            const langClass = Array.from(block.classList).find(c => c.startsWith('language-'));
+            const lang = langClass ? langClass.replace('language-', '') : 'kod';
+
+            wrapper.innerHTML = `<div class="code-header"><div class="flex items-center gap-2"><i class="fa-solid fa-code text-muted text-xs"></i><span class="text-[11px] text-muted font-mono uppercase tracking-wider"></span></div><button onclick="copySpecificCode(this)" class="text-muted hover:text-primary transition-colors flex items-center gap-1.5 text-[11px] font-medium"><i class="fa-regular fa-copy"></i> Kopyala</button></div>`;
+            const body = document.createElement('div'); body.className = 'code-body custom-scrollbar';
+            wrapper.querySelector("span").textContent = lang;
+            pre.parentNode.insertBefore(wrapper, pre); body.appendChild(pre); wrapper.appendChild(body);
+        });
+    }
+
+    async function copySpecificCode(btn) {
+        const code = btn.closest('.code-wrapper').querySelector('code').innerText;
+        if (await copyToClipboard(code)) {
+            const orig = btn.innerHTML; btn.innerHTML = '<i class="fa-solid fa-check text-green-500"></i> Kopyalandı';
+            setTimeout(() => btn.innerHTML = orig, 2000);
+        }
+    }
+
+    function formatMarkdown() {
+        document.querySelectorAll('.markdown-content').forEach(el => {
+            if (!el.getAttribute('data-rendered')) {
+                let textContent = "";
+                const hiddenSource = el.previousElementSibling;
+                if (hiddenSource && hiddenSource.classList.contains('raw-markdown')) {
+                    textContent = hiddenSource.value;
+                } else {
+                    textContent = el.innerText || el.innerHTML;
+                }
+                
+                el.innerHTML = DOMPurify.sanitize(marked.parse(cleanAIContent(textContent)));
+                el.setAttribute('data-rendered', 'true');
+                enhanceCodeBlocks(el);
+            }
+        });
+        if (typeof hljs !== 'undefined') hljs.highlightAll();
+    }
+
+    async function copyMessage(btn) {
+        const div = btn.closest('.ai-message, .user-message').querySelector('.markdown-content, .bg-panel').cloneNode(true);
+        div.querySelectorAll('.code-header').forEach(h => h.remove());
+        if (await copyToClipboard(div.innerText.trim())) {
+            const icon = btn.querySelector('i'); icon.className = 'fa-solid fa-check text-green-500 text-xs';
+            setTimeout(() => icon.className = 'fa-regular fa-copy text-xs', 2000);
+        }
+    }
+
+    async function messageAction(id, btn, action) {
+        btn.disabled = true;
+        try {
+            const res = await fetch(`/chat/${action}/${id}/`, {method: 'POST', headers: {'X-CSRFToken': '{{ csrf_token }}'}});
+            const data = await res.json();
+            if (!res.ok || data.status !== 'success') throw new Error(data.message || 'İşlem tamamlanamadı.');
+            if (action === 'toggle-star') {
+                btn.classList.toggle('text-yellow-500', data.is_starred);
+                btn.querySelector('i').className = data.is_starred ? 'fa-solid fa-star text-xs' : 'fa-regular fa-star text-xs';
+            } else {
+                btn.innerHTML = '<i class="fa-solid fa-check text-xs"></i>';
+                btn.classList.add('text-emerald-500');
+            }
+            showToast(data.message);
+        } catch (error) { showToast(error.message || 'Sunucuya ulaşılamadı.'); }
+        finally { btn.disabled = false; }
+    }
+    function toggleStar(id, btn) { return messageAction(id, btn, 'toggle-star'); }
+    function addToMemory(id, btn) { return messageAction(id, btn, 'add-memory'); }
+
+    function appendUserMessage(content) {
+        const message = document.createElement('div');
+        message.className = 'flex flex-col items-end gap-1 md:gap-2 user-message w-full group min-w-0';
+        const bubble = document.createElement('div');
+        bubble.className = 'bg-panel border border-borderline rounded-[22px] rounded-tr-sm px-4 md:px-5 py-2.5 md:py-3 text-primary max-w-[90%] md:max-w-[75%] shadow-sm text-[14px] md:text-[15px] break-words whitespace-pre-wrap';
+        bubble.textContent = content;
+        message.appendChild(bubble);
+        messageList.appendChild(message);
+        scrollToBottom();
+    }
+
+    async function sendMessage() {
+        const message = userInput.value.trim();
+        if (sendBtn.disabled || (!message && !selectedFile && !selectedLibraryFileId)) return;
+
+        let display = message || (selectedFile ? `📎 ${selectedFile.name}` : `📎 ${selectedLibraryFileName}`);
+        
+        userInput.value = ''; 
+        userInput.style.height = 'auto'; 
+        userInput.disabled = true; sendBtn.disabled = true;
+
+        const emptyState = document.getElementById('empty-state');
+        if(emptyState) emptyState.remove();
+        
+        appendUserMessage(display);
+        const pendingUserMessage = messageList.lastElementChild;
+        let accepted = false;
+
+        const typingId = 'typing-' + Date.now();
+        const streamId = "ai-stream-" + Date.now();
+        const iconClass = '{{ active_session.gem.icon|default:"fa-solid fa-robot" }}';
+        
+        messageList.insertAdjacentHTML('beforeend', `
+            <div class="flex gap-2 md:gap-4 ai-message group w-full min-w-0">
+                <div class="w-8 h-8 md:w-9 md:h-9 rounded-full bg-accent flex-shrink-0 flex items-center justify-center shadow-lg">
+                    <i class="${iconClass} text-onAccent text-xs md:text-sm"></i>
+                </div>
+                <div class="flex-1 min-w-0 overflow-hidden pt-1">
+                    <div id="${typingId}" class="typing-indicator mt-2 mb-2 pl-1">
+                        <span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span>
+                    </div>
+                    <div id="${streamId}" class="markdown-content prose prose-invert max-w-none text-primary leading-relaxed text-[14px] md:text-[15px] break-words"></div>
+                    <div class="flex items-center gap-2 mt-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <button onclick="copyMessage(this)" class="text-muted hover:text-accent p-1.5 rounded-lg hover:bg-hover transition-colors"><i class="fa-regular fa-copy text-xs"></i></button>
+                    </div>
+                </div>
+            </div>
+        `);
+        scrollToBottom();
+
+        try {
+            const fd = new FormData(); fd.append('message', message);
+            if (selectedFile) fd.append('file', selectedFile);
+            else if (selectedLibraryFileId) fd.append('library_file_id', selectedLibraryFileId);
+
+            const res = await fetch(`/chat/send-ajax/{{ active_session.id }}/`, { 
+                method: 'POST', 
+                headers: { 'X-CSRFToken': '{{ csrf_token }}' }, 
+                body: fd 
+            });
+            
+            if (!res.ok) {
+                const errData = await res.json().catch(() => ({}));
+                throw new Error(errData.message || `Sunucu Hatası (${res.status})`);
+            }
+
+            accepted = true;
+            const title = res.headers.get('X-Chat-Title');
+            if (title) {
+                for (const id of ['current-chat-title', 'chat-title-text-{{ active_session.id }}']) {
+                    const label = document.getElementById(id);
+                    if (label) label.textContent = decodeURIComponent(title);
+                }
+            }
+            const div = document.getElementById(streamId);
+            const typingEl = document.getElementById(typingId);
+            
+            if (!res.body) throw new Error("Sunucudan boş yanıt alındı.");
+
+            const reader = res.body.getReader(); 
+            const decoder = new TextDecoder();
+            let full = "";
+            let isFirstChunk = true;
+
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                
+                if (isFirstChunk) {
+                    if (typingEl) typingEl.remove();
+                    isFirstChunk = false;
+                }
+
+                full += decoder.decode(value, { stream: true });
+                
+                div.innerHTML = DOMPurify.sanitize(marked.parse(cleanAIContent(full)));
+                scrollToBottom();
+            }
+            
+            if (typingEl && typingEl.parentNode) typingEl.remove();
+            
+            enhanceCodeBlocks(div); hljs.highlightAll();
+            const messageId = res.headers.get('X-Message-ID');
+            if (messageId && /^\d+$/.test(messageId)) {
+                const actions = div.nextElementSibling;
+                for (const [title, icon, handler] of [
+                    ['Yıldızla', 'fa-regular fa-star', toggleStar],
+                    ['Kurumsal Hafızaya Ekle', 'fa-solid fa-brain', addToMemory]]) {
+                    const button = document.createElement('button');
+                    button.type = 'button'; button.title = title;
+                    button.className = 'text-muted hover:text-accent p-1.5 rounded-lg hover:bg-hover';
+                    button.innerHTML = `<i class="${icon} text-xs"></i>`;
+                    button.addEventListener('click', () => handler(messageId, button));
+                    actions.appendChild(button);
+                }
+            }
+            
+            if (selectedFile || selectedLibraryFileId) { 
+                removeFile(); 
+                setTimeout(() => location.reload(), 1000); 
+            }
+        } catch (e) { 
+            console.error("AI Yanıt Hatası:", e);
+            if (!accepted) {
+                pendingUserMessage.remove();
+                document.getElementById(streamId)?.closest('.ai-message')?.remove();
+                userInput.value = message;
+            }
+            const typingEl = document.getElementById(typingId);
+            if (typingEl) typingEl.remove(); 
+            
+            if (typeof showToast === 'function') {
+                showToast("Mesaj gönderilemedi: " + e.message);
+            } else {
+                alert("Mesaj gönderilemedi: " + e.message);
+            }
+        } finally { 
+            userInput.disabled = false; sendBtn.disabled = false; userInput.focus(); 
+            scrollToBottom();
+        }
+    }
+
+    if(sendBtn) sendBtn.addEventListener('click', sendMessage);
+    if(userInput) {
+        userInput.addEventListener('keydown', (e) => { 
+            if (e.key === 'Enter' && !e.shiftKey) { 
+                if (window.innerWidth >= 768) {
+                    e.preventDefault(); 
+                    sendMessage(); 
+                }
+            } 
+        });
+        
+        userInput.addEventListener('input', function() { 
+            this.style.height = 'auto'; 
+            this.style.height = (this.scrollHeight > 160 ? 160 : this.scrollHeight) + 'px'; 
+            scrollToBottom();
+        });
+    }
+    
+    document.addEventListener('DOMContentLoaded', async () => {
+        initFileEvents();
+        formatMarkdown();
+        
+        initSpeechToText('mic-btn', 'user-input');
+        initSpeechToText('start-mic-btn', 'start-message');
+        
+        setTimeout(() => scrollToBottom(), 100);
+        
+        const pMsg = sessionStorage.getItem('pending_msg');
+        const pLibId = sessionStorage.getItem('pending_lib_id');
+        const pFileData = sessionStorage.getItem('pending_file_data');
+
+        if (pMsg || pLibId || pFileData) {
+            if (pMsg) { userInput.value = pMsg; sessionStorage.removeItem('pending_msg'); }
+            if (pLibId) { 
+                selectedLibraryFileId = pLibId; 
+                selectedLibraryFileName = sessionStorage.getItem('pending_lib_name');
+                document.getElementById('file-preview-name').textContent = selectedLibraryFileName;
+                document.getElementById('file-preview-container').classList.remove('hidden');
+                sessionStorage.removeItem('pending_lib_id'); 
+                sessionStorage.removeItem('pending_lib_name'); 
+            }
+            if (pFileData) {
+                const r = await fetch(pFileData); const b = await r.blob();
+                selectedFile = new File([b], sessionStorage.getItem('pending_file_name'), {type: sessionStorage.getItem('pending_file_type')});
+                processFile(selectedFile, false);
+                sessionStorage.removeItem('pending_file_data');
+                sessionStorage.removeItem('pending_file_name');
+                sessionStorage.removeItem('pending_file_type');
+            }
+            setTimeout(() => sendMessage(), 500);
+        }
+    });
+</script>

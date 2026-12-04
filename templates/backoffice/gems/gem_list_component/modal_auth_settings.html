@@ -1,0 +1,64 @@
+<h4 class="text-xs font-bold uppercase tracking-widest text-muted border-b border-borderline pb-2 mb-4">Yetkilendirme (Kimler görebilir?)</h4>
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+    
+    <!-- İzinli Departmanlar -->
+    <div class="bg-main rounded-xl p-4 border border-borderline flex flex-col h-full max-h-64">
+        <label class="block text-[10px] font-bold text-blue-400 uppercase tracking-widest mb-2 shrink-0"><i class="fa-solid fa-building mr-1"></i> İzinli Departmanlar</label>
+        
+        <div class="relative mb-3 shrink-0">
+            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-muted text-[10px]"></i>
+            <input type="text" onkeyup="filterCheckboxes(this, 'box_depts')" placeholder="Departman ara..." class="w-full bg-panel border border-borderline rounded-lg pl-8 pr-3 py-1.5 text-xs focus:outline-none focus:border-blue-400 transition-colors text-primary">
+        </div>
+
+        <div id="box_depts" class="overflow-y-auto custom-scrollbar space-y-1 flex-1 pr-1">
+            {% for dept in departments %}
+            <label class="flex items-center gap-2 text-sm cursor-pointer hover:bg-hover p-1.5 rounded transition-colors">
+                <input type="checkbox" name="departments" value="{{ dept.id }}" class="dept-cb rounded border-borderline bg-panel text-accent focus:ring-accent w-4 h-4 shrink-0">
+                <span class="text-primary truncate">{{ dept.name }}</span>
+            </label>
+            {% empty %}
+            <span class="text-xs text-muted block p-1">Departman bulunamadı.</span>
+            {% endfor %}
+        </div>
+         <p class="text-[9px] text-muted mt-2 shrink-0 pt-2 border-t border-borderline">Hiçbiri seçilmezse asistan herkese açık olur.</p>
+    </div>
+
+    <!-- Özel İzinli Kişiler -->
+    <div class="bg-main rounded-xl p-4 border border-borderline flex flex-col h-full max-h-64">
+        <label class="block text-[10px] font-bold text-green-500 uppercase tracking-widest mb-2 shrink-0"><i class="fa-solid fa-user-check mr-1"></i> Özel İzinli Kişiler</label>
+        
+        <div class="relative mb-3 shrink-0">
+            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-muted text-[10px]"></i>
+            <input type="text" onkeyup="filterCheckboxes(this, 'box_allowed')" placeholder="Kullanıcı ara..." class="w-full bg-panel border border-borderline rounded-lg pl-8 pr-3 py-1.5 text-xs focus:outline-none focus:border-green-500 transition-colors text-primary">
+        </div>
+
+        <div id="box_allowed" class="overflow-y-auto custom-scrollbar space-y-1 flex-1 pr-1">
+            {% for user in users %}
+            <label class="flex items-center gap-2 text-sm cursor-pointer hover:bg-hover p-1.5 rounded transition-colors">
+                <input type="checkbox" name="allowed_users" value="{{ user.id }}" class="allow-cb rounded border-borderline bg-panel text-green-500 focus:ring-green-500 w-4 h-4 shrink-0">
+                <span class="text-primary truncate">{{ user.username }}</span>
+            </label>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Yasaklı Kişiler -->
+    <div class="bg-main rounded-xl p-4 border border-borderline flex flex-col h-full max-h-64">
+        <label class="block text-[10px] font-bold text-red-500 uppercase tracking-widest mb-2 shrink-0"><i class="fa-solid fa-user-slash mr-1"></i> Yasaklı Kişiler</label>
+        
+        <div class="relative mb-3 shrink-0">
+            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-muted text-[10px]"></i>
+            <input type="text" onkeyup="filterCheckboxes(this, 'box_blocked')" placeholder="Kullanıcı ara..." class="w-full bg-panel border border-borderline rounded-lg pl-8 pr-3 py-1.5 text-xs focus:outline-none focus:border-red-500 transition-colors text-primary">
+        </div>
+
+        <div id="box_blocked" class="overflow-y-auto custom-scrollbar space-y-1 flex-1 pr-1">
+            {% for user in users %}
+            <label class="flex items-center gap-2 text-sm cursor-pointer hover:bg-hover p-1.5 rounded transition-colors">
+                <input type="checkbox" name="blocked_users" value="{{ user.id }}" class="block-cb rounded border-borderline bg-panel text-red-500 focus:ring-red-500 w-4 h-4 shrink-0">
+                <span class="text-primary truncate">{{ user.username }}</span>
+            </label>
+            {% endfor %}
+        </div>
+    </div>
+
+</div>

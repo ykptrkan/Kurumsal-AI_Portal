@@ -1,0 +1,13 @@
+:root {
+    --bg-main: #1e2b22;
+    --bg-panel: #28382c;
+    --bg-hover: #344839;
+    --border-line: #455a4a;
+    --text-primary: #d3e0d7;
+    --text-muted: #9cb3a1;
+    --accent: #4ade80; /* Parlak yaprak yeşili */
+    --accent-hover: #22c55e;
+    --header-bg: rgba(30, 43, 34, 0.85);
+    /* Parlak yeşil butonun üstünde siyahımsı yeşil yazılar */
+    --text-on-accent: #1e2b22;
+}

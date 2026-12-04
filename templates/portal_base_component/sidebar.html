@@ -1,0 +1,126 @@
+<aside id="sidebar" class="fixed lg:static z-40 inset-y-0 left-0 w-[260px] bg-panel flex flex-col flex-shrink-0 transition-all duration-300 transform -translate-x-full lg:translate-x-0 h-[100dvh] border-r border-borderline">
+    
+    <div class="logo-header h-14 md:h-16 flex items-center justify-between px-4 flex-shrink-0 border-b border-borderline/50">
+        <a href="/" class="flex items-center gap-3 overflow-hidden">
+            {% if site_config.logo_image %}
+                <img src="{{ site_config.logo_image.url }}" alt="Logo" class="max-h-8 min-w-[32px] object-contain nav-text" style="filter: var(--logo-filter, none);">
+            {% endif %}
+            <span class="text-sm font-bold tracking-tight nav-text truncate">
+                {{ site_config.portal_name_p1 }}<span class="text-accent">{{ site_config.portal_name_p2 }}</span>
+            </span>
+        </a>
+        <button onclick="toggleSidebar()" class="toggle-btn p-2 rounded-lg hover:bg-hover text-muted hover:text-primary transition-colors hidden lg:flex items-center justify-center focus:outline-none flex-shrink-0 w-9 h-9" title="Menüyü Daralt">
+            <i class="fa-solid fa-bars text-lg"></i>
+        </button>
+        <button onclick="toggleSidebar()" class="p-2 rounded-lg hover:bg-hover text-muted hover:text-primary transition-colors lg:hidden w-9 h-9 flex items-center justify-center">
+            <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+    </div>
+
+    <div class="new-chat-container px-3 py-2 flex-shrink-0 w-full flex justify-center">
+        <a href="{% url 'chats:create_new_chat' %}" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-hover transition-colors text-primary w-full" title="Yeni Sohbet">
+            <i class="fa-regular fa-pen-to-square text-muted flex-shrink-0 w-5 text-center"></i>
+            <span class="text-sm font-medium nav-text whitespace-nowrap">Yeni sohbet</span>
+        </a>
+    </div>
+
+    <div id="shortcuts-section" class="px-3 pb-2 flex flex-col gap-1 flex-shrink-0 border-b border-borderline/50">
+        <a href="{% url 'chats:starred_messages' %}" class="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-hover text-sm text-primary transition-colors">
+            <i class="fa-regular fa-star w-4 text-center text-muted"></i>
+            <span>Yıldızlı Mesajlar</span>
+        </a>
+        <a href="{% url 'bookcase:library' %}" class="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-hover text-sm text-primary transition-colors">
+            <i class="fa-solid fa-book-bookmark w-4 text-center text-muted"></i>
+            <span>Kitaplık</span>
+        </a>
+        {% if active_session %}
+        <button onclick="toggleGemModal()" class="flex items-center justify-between px-3 py-2.5 rounded-lg hover:bg-hover text-sm text-primary transition-colors w-full group">
+            <div class="flex items-center gap-3">
+                <i class="fa-solid fa-wand-magic-sparkles w-4 text-center text-accent"></i>
+                <span class="font-medium whitespace-nowrap">Asistan seç</span>
+            </div>
+            <i class="fa-solid fa-chevron-right text-[10px] text-muted opacity-50 group-hover:opacity-100"></i>
+        </button>
+        {% endif %}
+    </div>
+
+    <div id="search-section" class="px-3 py-3 flex-shrink-0 relative">
+        <div class="relative">
+            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-xs text-muted"></i>
+            <input type="text" id="chat-search" onkeyup="filterChats()" placeholder="Sohbetlerde ara..." 
+                   class="w-full bg-main border border-borderline rounded-lg py-2 pl-8 pr-3 text-sm text-primary focus:outline-none focus:border-accent transition-colors">
+        </div>
+    </div>
+
+    <div id="chat-history-section" class="flex-1 overflow-y-auto custom-scrollbar px-3 min-h-0 pb-4">
+        <div class="text-xs font-semibold text-muted mb-2 px-2 mt-1">Geçmiş</div>
+        <div id="sidebar-list" class="space-y-1">
+            {% for s in sidebar_sessions %}
+            <div class="group relative flex items-center chat-item" id="sidebar-item-{{ s.id }}"> 
+                <a href="{% url 'chats:chat_room_with_id' s.user.username s.session_number %}" 
+                   class="flex-1 flex items-center gap-2.5 px-3 py-2.5 pr-8 rounded-lg {% if active_session and s.id == active_session.id %}active-chat{% else %}text-primary hover:bg-hover{% endif %} text-sm truncate transition-colors">
+                    <i class="{% if s.is_pinned %}fa-solid fa-thumbtack text-accent rotate-[-45deg]{% else %}fa-regular fa-message{% endif %} text-xs text-muted"></i> 
+                    <span class="truncate chat-title nav-text" id="chat-title-text-{{ s.id }}">{{ s.title }}</span> 
+                </a>
+                <div class="absolute right-1 flex items-center justify-center">
+                    <button onclick="toggleChatMenu('{{ s.id }}', event)" class="p-1.5 rounded-md text-muted hover:text-primary hover:bg-main transition-colors opacity-0 group-hover:opacity-100 focus:opacity-100">
+                        <i class="fa-solid fa-ellipsis text-sm px-1"></i>
+                    </button>
+                    <div id="chat-menu-{{ s.id }}" class="chat-action-menu hidden absolute top-8 right-0 w-48 bg-panel border border-borderline rounded-lg shadow-xl overflow-hidden z-50">
+                        <button onclick="enableRenameSidebar('{{ s.id }}', '{{ s.title|escapejs }}')" class="w-full text-left px-4 py-2.5 text-sm text-primary hover:bg-hover transition-colors flex items-center gap-3">
+                            <i class="fa-solid fa-pen text-muted w-4 text-center"></i> Yeniden Adlandır
+                        </button>
+                        
+                        <button onclick="togglePin('{{ s.id }}', this)" class="w-full text-left px-4 py-2.5 text-sm text-primary hover:bg-hover transition-colors flex items-center gap-3">
+                            <i class="fa-solid fa-thumbtack text-muted w-4 text-center"></i> {% if s.is_pinned %}Sabiti Kaldır{% else %}Sabitle{% endif %}
+                        </button>
+                        
+                        <a href="{% url 'chats:export_chat' s.id %}" class="w-full text-left px-4 py-2.5 text-sm text-primary hover:bg-hover transition-colors flex items-center gap-3">
+                            <i class="fa-solid fa-download text-muted w-4 text-center"></i> Dışa Aktar (.md)
+                        </a>
+                        
+                        <div class="h-px w-full bg-borderline my-1"></div>
+                        
+                        <button onclick="deleteChat('{{ s.id }}')" class="w-full text-left px-4 py-2.5 text-sm text-red-500 hover:bg-red-500/10 transition-colors flex items-center gap-3">
+                            <i class="fa-regular fa-trash-can w-4 text-center"></i> Sil
+                        </button>
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <div class="p-4 text-center text-muted text-sm mt-2">Sohbet bulunamadı.</div>
+            {% endfor %}
+        </div>
+        <div id="no-results" class="hidden p-4 text-center text-muted text-sm mt-2">Eşleşen sohbet bulunamadı.</div>
+    </div>
+
+    <div class="bottom-section mt-auto flex flex-col flex-shrink-0 p-3 border-t border-borderline/50 gap-1 w-full">
+        <button onclick="togglePortalTicketModal()" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-hover text-sm text-primary transition-colors" title="Destek Talebi">
+            <i class="fa-regular fa-circle-question w-5 text-center text-muted flex-shrink-0"></i>
+            <span class="nav-text whitespace-nowrap">Destek Talebi Oluştur</span>
+        </button>
+
+        <div class="relative group profile-wrapper w-full">
+            <button id="settings-btn" onclick="toggleSettingsMenu(event)" class="profile-btn w-full flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-hover transition-colors text-left" title="Ayarlar">
+                <div class="avatar-circle w-8 h-8 rounded-full bg-main border border-borderline flex items-center justify-center font-bold text-primary text-sm shrink-0 transition-all">
+                    {{ user.username|make_list|first|upper|default:"U" }}
+                </div>
+                <div class="flex-1 min-w-0 nav-text">
+                    <p class="text-sm font-medium text-primary truncate">{{ user.username }}</p>
+                </div>
+            </button>
+
+            <div id="settings-menu" class="hidden absolute bottom-full left-0 mb-2 w-full bg-panel border border-borderline rounded-lg shadow-xl overflow-hidden z-50 p-1">
+                {% if request.user.is_superuser or request.user.role == 'admin' or request.user.role == 'developer' %}
+                <a href="{% url 'backoffice:dashboard' %}" class="flex items-center gap-3 w-full px-3 py-2.5 rounded-md hover:bg-hover text-sm font-medium text-accent transition-colors"><i class="fa-solid fa-shield-halved w-4 text-center"></i> Admin Paneli</a>
+                <div class="h-px w-full bg-borderline my-1"></div>
+                {% endif %}
+                <a href="{% url 'accounts:profile' %}" class="flex items-center gap-3 w-full px-3 py-2.5 rounded-md hover:bg-hover text-sm font-medium text-primary transition-colors"><i class="fa-regular fa-user w-4 text-center text-muted"></i> Ayarlar</a>
+                <div class="h-px w-full bg-borderline my-1"></div>
+                <a href="{% url 'accounts:logout' %}" class="flex items-center gap-3 w-full px-3 py-2.5 rounded-md hover:bg-hover text-sm font-medium text-red-500 transition-colors"><i class="fa-solid fa-arrow-right-from-bracket w-4 text-center"></i> Çıkış Yap</a>
+            </div>
+        </div>
+    </div>
+</aside>
+
+<div id="sidebar-overlay" onclick="toggleSidebar()" class="hidden fixed inset-0 bg-black/50 z-30 lg:hidden transition-opacity"></div>

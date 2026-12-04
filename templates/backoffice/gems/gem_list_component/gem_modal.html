@@ -1,0 +1,38 @@
+<div id="gemModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 transition-opacity">
+    <div class="bg-panel border border-borderline w-full max-w-4xl rounded-2xl shadow-2xl overflow-hidden animate-fade-in flex flex-col max-h-[90vh]">
+        
+        <div class="px-6 py-4 border-b border-borderline flex justify-between items-center bg-hover shrink-0">
+            <h3 id="modalTitle" class="font-bold text-lg text-primary flex items-center gap-2">
+                <i class="fa-solid fa-robot text-accent"></i> <span>Yeni Asistan Ekle</span>
+            </h3>
+            <button onclick="closeGemModal()" class="text-muted hover:text-red-500 transition-colors">
+                <i class="fa-solid fa-xmark text-xl"></i>
+            </button>
+        </div>
+
+        <form id="gemForm" method="POST" action="" enctype="multipart/form-data" class="flex flex-col flex-1 overflow-hidden m-0" onsubmit="submitAjaxForm(event, this)">
+            {% csrf_token %}
+            <div class="p-6 overflow-y-auto custom-scrollbar flex-1">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Temel ve Fiyatlandırma Ayarları -->
+                    {% include 'backoffice/gems/gem_list_component/modal_basic_settings.html' %}
+                    
+                    <!-- AI Karakteri ve Belge Yükleme -->
+                    {% include 'backoffice/gems/gem_list_component/modal_ai_settings.html' %}
+                </div>
+
+                <div class="mt-6">
+                    <!-- Departman ve Kullanıcı İzinleri -->
+                    {% include 'backoffice/gems/gem_list_component/modal_auth_settings.html' %}
+                </div>
+            </div> 
+            
+            <div class="px-6 py-4 border-t border-borderline bg-panel shrink-0 flex justify-end gap-3 mt-auto">
+                <button type="button" onclick="closeGemModal()" class="px-5 py-2.5 rounded-xl font-bold text-sm bg-hover text-muted hover:text-primary transition-colors">İptal</button>
+                <button type="submit" id="submitBtn" class="px-5 py-2.5 rounded-xl font-bold text-sm bg-accent hover:bg-accentHover text-onAccent shadow-lg transition-all active:scale-95 flex items-center justify-center gap-2">
+                    Kaydet
+                </button>
+            </div>
+        </form>
+    </div>
+</div>

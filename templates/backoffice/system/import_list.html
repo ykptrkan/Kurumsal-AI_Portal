@@ -1,0 +1,261 @@
+{% extends 'backoffice/base.html' %}
+{% block header_title %}Toplu Veri İçe Aktarma (Excel & JSON){% endblock %}
+
+{% block content %}
+<div class="mb-6">
+    <p class="text-muted text-sm">Sisteme Excel (.xlsx) veya JSON formatında toplu veri yükleyebilirsiniz. Başlık satırlarının veritabanı sütunlarıyla aynı olmasına dikkat edin.</p>
+</div>
+
+<div class="bg-panel border border-borderline rounded-2xl p-4 md:p-6 shadow-sm mb-8">
+    <form method="POST" action="{% url 'backoffice:bulk_import_list' %}" enctype="multipart/form-data" class="flex flex-col md:flex-row gap-4 items-start" onsubmit="submitAjaxForm(event, this)">
+        {% csrf_token %}
+        
+        <div class="flex-1 w-full">
+            <label class="block text-[10px] font-bold text-muted uppercase tracking-widest mb-2">Hedef Tablo (Nereye Yüklenecek?)</label>
+            <select name="target_model" onchange="showRequiredColumns(this)" required class="w-full bg-main border border-borderline rounded-xl px-4 py-3 text-sm text-primary focus:outline-none focus:border-accent transition-all appearance-none cursor-pointer">
+                <option value="">-- Tablo Seçin --</option>
+                <option value="department">Departmanlar</option>
+                <option value="customuser">Kullanıcılar</option>
+                <option value="gem">Yapay Zeka Asistanları (Gem)</option>
+                <option value="qapair">Soru-Cevap Setleri (Eğitim Verisi)</option>
+                <option value="theme">Temalar</option>
+                <option value="font">Fontlar</option>
+            </select>
+            
+            <div id="columnGuideBox" class="hidden mt-3 p-3 bg-accent/10 border border-accent/20 rounded-xl">
+                <p class="text-[10px] font-bold text-accent uppercase tracking-widest mb-2 flex items-center gap-1.5">
+                    <i class="fa-solid fa-circle-info"></i> Gerekli Excel Başlıkları
+                </p>
+                <div id="columnList" class="flex flex-wrap gap-2 mt-2 mb-2"></div>
+                
+                <p class="text-[9px] text-muted italic">* Kırmızı renkli ve yıldızlı alanlar zorunludur.</p>
+            </div>
+        </div>
+
+        <div class="flex-1 w-full">
+            <label class="block text-[10px] font-bold text-muted uppercase tracking-widest mb-2">Dosya (Excel / JSON)</label>
+            <input type="file" name="file" accept=".xlsx, .xls, .json" required class="w-full bg-main border border-borderline rounded-xl px-4 py-2 text-sm text-primary focus:outline-none focus:border-accent transition-all file:mr-4 file:py-1.5 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-accent/10 file:text-accent hover:file:bg-accent/20 cursor-pointer h-[46px]">
+        </div>
+
+        <div class="w-full md:w-auto shrink-0 md:mt-[22px]">
+            <button type="submit" class="w-full md:w-auto px-6 py-3 rounded-xl font-bold text-sm bg-accent hover:bg-accentHover text-onAccent shadow-lg transition-transform active:scale-95 flex items-center justify-center gap-2 h-[46px]">
+                {% if request.user.role == 'admin' %}
+                    <i class="fa-solid fa-play"></i> Yükle ve Başlat
+                {% else %}
+                    <i class="fa-solid fa-paper-plane"></i> Onaya Gönder
+                {% endif %}
+            </button>
+        </div>
+    </form>
+</div>
+
+<div class="bg-panel border border-borderline rounded-2xl overflow-hidden shadow-sm">
+    <div class="px-6 py-4 border-b border-borderline bg-hover/30">
+        <h3 class="font-bold text-primary flex items-center gap-2"><i class="fa-solid fa-clock-rotate-left text-accent"></i> İşlem Geçmişi ve Durum Takibi</h3>
+    </div>
+    
+    <div class="w-full overflow-x-auto custom-scrollbar">
+        <table class="w-full min-w-max text-left border-collapse">
+            <thead>
+                <tr class="bg-main/50 border-b border-borderline text-[10px] uppercase tracking-widest text-muted">
+                    <th class="p-4 font-bold whitespace-nowrap">Tarih</th>
+                    <th class="p-4 font-bold whitespace-nowrap">Kullanıcı</th>
+                    <th class="p-4 font-bold whitespace-nowrap">Hedef Tablo</th>
+                    <th class="p-4 font-bold whitespace-nowrap">Durum</th>
+                    <th class="p-4 font-bold text-center whitespace-nowrap">İstatistik (B / H / T)</th>
+                    <th class="p-4 font-bold text-right whitespace-nowrap">İşlemler</th>
+                </tr>
+            </thead>
+            <tbody class="text-sm divide-y divide-borderline">
+                {% for task in imports %}
+                <tr class="hover:bg-hover/50 transition-colors row-item">
+                    <td class="p-4 text-xs text-muted whitespace-nowrap">{{ task.created_at|date:"d M Y, H:i" }}</td>
+                    
+                    <td class="p-4 font-bold text-primary whitespace-nowrap">
+                        <div class="flex items-center gap-2">
+                            <i class="fa-solid fa-user text-accent text-xs"></i> {{ task.uploaded_by.username }}
+                        </div>
+                    </td>
+                    
+                    <td class="p-4 whitespace-nowrap">
+                        <span class="bg-main px-2 py-1 rounded-md text-[11px] font-bold border border-borderline shadow-sm uppercase tracking-widest text-muted">
+                            {{ task.target_model }}
+                        </span>
+                    </td>
+                    
+                    <td class="p-4 whitespace-nowrap">
+                        {% if task.status == 'PENDING_APPROVAL' %}
+                            <span class="px-2.5 py-1 bg-yellow-500/10 text-yellow-500 border border-yellow-500/20 rounded-full text-[10px] font-bold uppercase tracking-widest flex items-center gap-1.5 w-max">
+                                <i class="fa-solid fa-clock"></i> Onay Bekliyor
+                            </span>
+                        {% elif task.status == 'PROCESSING' %}
+                            <span class="px-2.5 py-1 bg-blue-500/10 text-blue-500 border border-blue-500/20 rounded-full text-[10px] font-bold uppercase tracking-widest flex items-center gap-1.5 w-max">
+                                <i class="fa-solid fa-circle-notch fa-spin"></i> İşleniyor...
+                            </span>
+                            <script>setTimeout(function(){ location.reload(); }, 10000);</script>
+                        {% elif task.status == 'COMPLETED' %}
+                            <span class="px-2.5 py-1 bg-green-500/10 text-green-500 border border-green-500/20 rounded-full text-[10px] font-bold uppercase tracking-widest flex items-center gap-1.5 w-max">
+                                <i class="fa-solid fa-check"></i> Tamamlandı
+                            </span>
+                        {% elif task.status == 'FAILED' %}
+                            <span class="px-2.5 py-1 bg-red-500/10 text-red-500 border border-red-500/20 rounded-full text-[10px] font-bold uppercase tracking-widest flex items-center gap-1.5 w-max">
+                                <i class="fa-solid fa-triangle-exclamation"></i> Hatalı
+                            </span>
+                        {% endif %}
+                    </td>
+                    
+                    <td class="p-4 text-center whitespace-nowrap">
+                        {% if task.status == 'COMPLETED' or task.status == 'FAILED' %}
+                            <div class="flex items-center justify-center gap-2 text-xs font-bold">
+                                <span class="text-green-500" title="Başarılı Satırlar">{{ task.success_count }}</span> / 
+                                <span class="text-red-500" title="Hatalı Satırlar">{{ task.error_count }}</span> / 
+                                <span class="text-muted" title="Toplam Satır">{{ task.total_rows }}</span>
+                            </div>
+                        {% else %}
+                            <span class="text-muted text-xs">-</span>
+                        {% endif %}
+                    </td>
+                    
+                    <td class="p-4 flex justify-end gap-2 whitespace-nowrap">
+                        {% if task.log_messages %}
+                        <button onclick="openLogModal('{{ task.log_messages|escapejs }}')" class="w-8 h-8 flex items-center justify-center rounded-lg bg-blue-500/10 text-blue-500 hover:bg-blue-500 hover:text-onAccent transition-colors" title="Hata Loglarını Gör">
+                            <i class="fa-solid fa-file-code text-xs"></i>
+                        </button>
+                        {% endif %}
+
+                        {% if request.user.role == 'admin' %}
+                            {% if task.status == 'PENDING_APPROVAL' %}
+                                <button onclick="executeAjaxAction(event, '{% url 'backoffice:bulk_import_approve' task.id %}', '{{ csrf_token }}', 'Bu toplu veri yüklemesini onaylamak ve başlatmak istediğinize emin misiniz?', this)" class="w-8 h-8 flex items-center justify-center rounded-lg bg-green-500/10 text-green-500 hover:bg-green-500 hover:text-onAccent transition-colors" title="Onayla ve Arka Planda Başlat">
+                                    <i class="fa-solid fa-play text-xs"></i>
+                                </button>
+                            {% endif %}
+                            
+                            <button onclick="executeAjaxAction(event, '{% url 'backoffice:bulk_import_delete' task.id %}', '{{ csrf_token }}', 'Bu işlem kaydını ve yüklenen dosyayı silmek istediğinize emin misiniz? (Veritabanına eklenen veriler SİLİNMEZ)', this)" class="w-8 h-8 flex items-center justify-center rounded-lg bg-red-500/10 text-red-500 hover:bg-red-500 hover:text-onAccent transition-colors" title="Kaydı Sil">
+                                <i class="fa-solid fa-trash-can text-xs"></i>
+                            </button>
+                        {% else %}
+                            {% if not task.log_messages %}
+                                <span class="text-[10px] text-muted italic">Salt Okunur</span>
+                            {% endif %}
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" class="p-12 text-center text-muted">
+                        <i class="fa-solid fa-cloud-arrow-up text-4xl mb-3 opacity-50"></i>
+                        <p class="text-sm">Henüz toplu veri içe aktarma işlemi yapılmamış.</p>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div id="logModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 transition-opacity">
+    <div class="bg-panel border border-borderline w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden animate-fade-in flex flex-col max-h-[80vh]">
+        <div class="px-6 py-4 border-b border-borderline flex justify-between items-center bg-hover shrink-0">
+            <h3 class="font-bold text-lg text-primary flex items-center gap-2">
+                <i class="fa-solid fa-bug text-red-500"></i> <span>İşlem Raporu (Loglar)</span>
+            </h3>
+            <button onclick="closeLogModal()" class="text-muted hover:text-red-500 transition-colors">
+                <i class="fa-solid fa-xmark text-xl"></i>
+            </button>
+        </div>
+        <div class="p-6 overflow-y-auto custom-scrollbar flex-1 bg-[#1e1e1e]">
+            <pre id="logContent" class="text-[#d4d4d4] font-mono text-xs whitespace-pre-wrap leading-relaxed"></pre>
+        </div>
+        <div class="px-6 py-4 border-t border-borderline bg-panel flex justify-end shrink-0">
+            <button onclick="closeLogModal()" class="px-6 py-2.5 rounded-xl font-bold text-sm bg-hover text-primary hover:bg-borderline transition-colors shadow-sm">Kapat</button>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // --- AKILLI SÜTUN REHBERİ ---
+    
+    const req = 'bg-red-500/10 text-red-500 border border-red-500/20 px-2 py-1 rounded-md font-bold text-[10px] shadow-sm flex items-center gap-1 w-max';
+    const opt = 'bg-main border border-borderline text-muted px-2 py-1 rounded-md font-medium text-[10px] shadow-sm opacity-60 w-max';
+
+    const tableColumns = {
+        'department': `
+            <span class="${req}">name <i class="fa-solid fa-asterisk text-[8px]"></i></span> 
+            <span class="${opt}">description</span>
+        `,
+        'customuser': `
+            <span class="${req}">username <i class="fa-solid fa-asterisk text-[8px]"></i></span> 
+            <span class="${req}">email <i class="fa-solid fa-asterisk text-[8px]"></i></span> 
+            <span class="${opt}">password</span> 
+            <span class="${opt}">role</span> 
+            <span class="${opt}">department_id</span> 
+            <span class="${opt}">is_active</span>
+        `,
+        'gem': `
+            <span class="${req}">name <i class="fa-solid fa-asterisk text-[8px]"></i></span> 
+            <span class="${req}">api_provider <i class="fa-solid fa-asterisk text-[8px]"></i></span> 
+            <span class="${req}">model_name <i class="fa-solid fa-asterisk text-[8px]"></i></span> 
+            <span class="${req}">system_prompt <i class="fa-solid fa-asterisk text-[8px]"></i></span> 
+            <span class="${opt}">description</span> 
+            <span class="${opt}">icon</span>
+        `,
+        'qapair': `
+            <span class="${req}">gem_id <i class="fa-solid fa-asterisk text-[8px]"></i></span> 
+            <span class="${req}">question <i class="fa-solid fa-asterisk text-[8px]"></i></span> 
+            <span class="${req}">answer <i class="fa-solid fa-asterisk text-[8px]"></i></span>
+        `,
+        'theme': `
+            <span class="${req}">name <i class="fa-solid fa-asterisk text-[8px]"></i></span> 
+            <span class="${req}">code <i class="fa-solid fa-asterisk text-[8px]"></i></span> 
+            <span class="${req}">css_filename <i class="fa-solid fa-asterisk text-[8px]"></i></span> 
+            <span class="${opt}">icon</span> 
+            <span class="${opt}">is_active</span>
+        `,
+        'font': `
+            <span class="${req}">name <i class="fa-solid fa-asterisk text-[8px]"></i></span> 
+            <span class="${req}">font_family <i class="fa-solid fa-asterisk text-[8px]"></i></span> 
+            <span class="${req}">font_filename <i class="fa-solid fa-asterisk text-[8px]"></i></span> 
+            <span class="${opt}">is_active</span>
+        `
+    };
+
+    function showRequiredColumns(selectElement) {
+        const guideBox = document.getElementById('columnGuideBox');
+        const columnList = document.getElementById('columnList');
+        const selectedValue = selectElement.value;
+
+        if (selectedValue && tableColumns[selectedValue]) {
+            columnList.innerHTML = tableColumns[selectedValue];
+            guideBox.classList.remove('hidden');
+        } else {
+            guideBox.classList.add('hidden');
+        }
+    }
+
+    // --- LOG MODALI ---
+    const logModal = document.getElementById('logModal');
+    const logContent = document.getElementById('logContent');
+
+    function openLogModal(logs) {
+        logContent.innerText = logs;
+        logModal.classList.remove('hidden');
+    }
+
+    function closeLogModal() {
+        logModal.classList.add('hidden');
+    }
+
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape' && !logModal.classList.contains('hidden')) {
+            closeLogModal();
+        }
+    });
+</script>
+<style>
+    @keyframes fadeIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+    .animate-fade-in { animation: fadeIn 0.2s ease-out forwards; }
+</style>
+{% endblock %}

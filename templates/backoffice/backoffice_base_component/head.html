@@ -1,0 +1,108 @@
+{% load static %}
+<script>
+    try {
+        document.documentElement.classList.toggle('sidebar-collapsed', localStorage.getItem('backofficeSidebarState') === 'collapsed');
+    } catch { /* Depolama kapalıysa geniş menüyle aç. */ }
+</script>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+{% if site_config.favicon_image %}
+    <link rel="icon" href="{{ site_config.favicon_image.url }}">
+{% endif %}
+
+<style>html { background-color: #0f172a; } /* Karanlık tema varsayılan fallback rengi */ </style>
+
+{% if request.user.is_authenticated and request.user.theme %}
+    <link id="theme-stylesheet" rel="stylesheet" href="{% static 'themes/' %}{{ request.user.theme.css_filename }}">
+{% else %}
+    <link id="theme-stylesheet" rel="stylesheet" href="{% static 'themes/dark.css' %}">
+{% endif %}
+
+<link rel="stylesheet" href="{% static 'css/tailwind_compiled.css' %}">
+
+<link rel="stylesheet" href="{% static 'vendor/fontawesome/css/all.min.css' %}">
+
+{% if request.user.is_authenticated and request.user.font %}
+<style>
+    @font-face {
+        font-family: '{{ request.user.font.font_family }}';
+        src: url("{% static 'fonts/' %}{{ request.user.font.font_filename }}") format('truetype');
+        font-weight: normal;
+        font-display: swap;
+    }
+    body { font-family: '{{ request.user.font.font_family }}', sans-serif; }
+</style>
+{% else %}
+<style>
+    @font-face {
+        font-family: 'Inter';
+        src: url("{% static 'fonts/Inter-VariableFont_opsz,wght.ttf' %}") format('truetype');
+        font-weight: 100 900;
+        font-display: swap;
+    }
+    body { font-family: 'Inter', sans-serif; }
+</style>
+{% endif %}
+
+<style>
+    html { background-color: var(--bg-main); }
+    body { background-color: var(--bg-main); color: var(--text-primary); margin: 0; overflow: hidden; }
+    
+    .active-link { background: var(--bg-hover); border-left: 4px solid var(--accent); color: var(--accent); font-weight: bold;}
+    .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: var(--border-line); border-radius: 10px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    
+    @keyframes fade-in { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+    .animate-fade-in { animation: fade-in 0.2s ease-out forwards; }
+
+    /* Akordeon Animasyonu */
+    .accordion-content { transition: max-height 0.3s ease-out, opacity 0.2s ease-out; max-height: 0; opacity: 0; overflow: hidden; }
+    .accordion-content.open { max-height: 500px; opacity: 1; }
+    .chevron-icon { transition: transform 0.3s ease; }
+    .chevron-icon.open { transform: rotate(180deg); }
+
+    /* ========================================================
+       TAM ORTALANMIŞ MİNİMALİST COLLAPSED (DARALAN) MİMARİ
+       ======================================================== */
+    #sidebar { transition: width 0.3s ease, transform 0.3s ease; }
+    #main-content { transition: margin-left 0.3s ease; }
+    .nav-text { transition: opacity 0.2s ease; white-space: nowrap; overflow: hidden; }
+
+    @media (min-width: 1024px) {
+        html.sidebar-collapsed #main-content { margin-left: 76px; }
+        html.sidebar-collapsed #sidebar { width: 76px !important; }
+        
+        /* Metinleri, Ok İkonlarını ve Arama Kutusunu Gizle */
+        html.sidebar-collapsed #sidebar .nav-text,
+        html.sidebar-collapsed #sidebar .chevron-icon,
+        html.sidebar-collapsed #sidebar .search-container {
+            display: none !important; 
+        }
+        
+        /* Üst Menü Ortala (Logo yazısını gizle, sadece menü butonu kalsın) */
+        html.sidebar-collapsed #sidebar .logo-header { justify-content: center !important; padding: 0 !important; }
+        html.sidebar-collapsed #sidebar .logo-link { display: none !important; }
+        html.sidebar-collapsed #sidebar .logo-header .toggle-btn { margin: 0 auto; display: flex !important; }
+        
+        /* Kategori Butonlarını (Yönetim, Kurumsal vb.) Ortala */
+        html.sidebar-collapsed #sidebar .menu-section > button { justify-content: center !important; padding-left: 0 !important; padding-right: 0 !important; }
+        html.sidebar-collapsed #sidebar .menu-section > button > div { width: 100%; justify-content: center !important; }
+        html.sidebar-collapsed #sidebar .section-icon { margin-right: 0 !important; font-size: 1.25rem !important; }
+
+        /* Alt Başlıkları (Dashboard, Kullanıcılar vb.) Ortala */
+        html.sidebar-collapsed #sidebar .menu-item { justify-content: center !important; padding-left: 0 !important; padding-right: 0 !important; width: 44px !important; height: 44px !important; margin: 4px auto !important; border-radius: 12px !important; }
+        html.sidebar-collapsed #sidebar .menu-item i { margin-right: 0 !important; font-size: 1.1rem !important; }
+        
+        /* Portala Dön Butonunu Ortala */
+        html.sidebar-collapsed #sidebar .bottom-section { padding-left: 0 !important; padding-right: 0 !important; align-items: center !important; }
+        html.sidebar-collapsed #sidebar .bottom-btn { justify-content: center !important; width: 44px !important; height: 44px !important; padding: 0 !important; margin: 0 auto !important; border-radius: 12px !important; }
+        html.sidebar-collapsed #sidebar .bottom-btn i { margin-right: 0 !important; font-size: 1.25rem !important; }
+    }
+</style>
+<link rel="stylesheet" href="{% static 'css/workspace.css' %}">

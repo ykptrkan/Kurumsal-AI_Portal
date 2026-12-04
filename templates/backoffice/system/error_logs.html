@@ -1,0 +1,362 @@
+{% extends 'backoffice/base.html' %}
+
+{% block title %}Sistem Hataları - AI Portal{% endblock %}
+
+{% block content %}
+<div class="flex-1 overflow-y-auto p-4 md:p-8 bg-main transition-colors h-[100dvh]">
+    <div class="max-w-7xl mx-auto pb-10">
+        
+        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-6 md:mb-8 gap-4">
+            <div>
+                <h2 class="text-xl md:text-2xl font-bold text-primary flex items-center gap-3">
+                    <i class="fa-solid fa-bug text-red-500"></i> Sistem Hataları (Error Logs)
+                </h2>
+                <p class="text-xs md:text-sm text-muted mt-1">Sistemde oluşan 403, 404 ve 500 (Çökme) hatalarını buradan izleyebilirsiniz.</p>
+            </div>
+        </div>
+
+        <div class="bg-panel border border-borderline rounded-2xl shadow-lg overflow-hidden">
+            <div class="overflow-x-auto w-full custom-scrollbar">
+                <table class="w-full text-left border-collapse min-w-[800px]">
+                    <thead>
+                        <tr class="bg-hover/50 text-muted text-[10px] md:text-xs uppercase tracking-wider border-b border-borderline">
+                            <th class="p-4 font-semibold w-24">Kod</th>
+                            <th class="p-4 font-semibold">Hata Mesajı</th>
+                            <th class="p-4 font-semibold">URL (Path)</th>
+                            <th class="p-4 font-semibold">Kullanıcı / IP</th>
+                            <th class="p-4 font-semibold w-40">Tarih</th>
+                            <th class="p-4 font-semibold text-center w-32">Durum</th>
+                            <th class="p-4 font-semibold text-center w-24">İşlem</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-borderline">
+                        {% for error in errors %}
+                        <tr class="hover:bg-hover/30 transition-colors group {% if error.is_resolved %}opacity-50 grayscale-[50%]{% endif %}" id="error-row-{{ error.id }}">
+                            <td class="p-4">
+                                <span class="px-2.5 py-1 rounded-md text-xs font-bold 
+                                    {% if error.error_code == '404' %}bg-gray-500/10 text-gray-400 border border-gray-500/20
+                                    {% elif error.error_code == '403' %}bg-orange-500/10 text-orange-500 border border-orange-500/20
+                                    {% else %}bg-red-500/10 text-red-500 border border-red-500/20{% endif %}">
+                                    {{ error.error_code }}
+                                </span>
+                            </td>
+                            <td class="p-4 text-xs md:text-sm text-primary font-medium truncate max-w-[200px]" title="{{ error.error_message }}">
+                                {{ error.error_message }}
+                            </td>
+                            <td class="p-4 text-xs text-muted truncate max-w-[150px]" title="{{ error.path }}">
+                                {{ error.path }}
+                                {% if error.task_name %}
+                                <br>
+                                <span class="text-[10px] text-accent font-semibold flex items-center mt-1" title="{{ error.task_name }}">
+                                    <i class="fa-solid fa-microchip mr-1"></i> Arkaplan Görevi
+                                </span>
+                                {% endif %}
+                            </td>
+                            <td class="p-4 text-xs text-muted">
+                                {% if error.user %}
+                                    <span class="text-accent font-semibold">{{ error.user.username }}</span>
+                                {% else %}
+                                    Anonim
+                                {% endif %}
+                                <br><span class="text-[10px] opacity-70">{{ error.ip_address|default:"IP Yok" }}</span>
+                            </td>
+                            <td class="p-4 text-xs text-muted">
+                                {{ error.created_at|date:"d M Y, H:i" }}
+                            </td>
+                            <td class="p-4 text-center">
+                                {% if error.is_resolved %}
+                                    <span class="px-2 py-1 bg-green-500/10 text-green-500 border border-green-500/20 rounded text-[10px] font-bold uppercase tracking-wider">Çözüldü</span>
+                                {% else %}
+                                    <span class="px-2 py-1 bg-red-500/10 text-red-500 border border-red-500/20 rounded text-[10px] font-bold uppercase tracking-wider" id="status-badge-{{ error.id }}">Bekliyor</span>
+                                {% endif %}
+                            </td>
+                            <td class="p-4 text-center">
+                                <div class="flex items-center justify-center gap-2">
+                                    <button onclick="showTracebackModal(`{{ error.error_code }}`, `{{ error.error_message|escapejs }}`, `{{ error.traceback_data|escapejs|default:'Traceback verisi yok.' }}`)" 
+                                            class="w-8 h-8 rounded-lg bg-panel border border-borderline text-muted hover:text-accent hover:border-accent transition-colors flex items-center justify-center" title="Hata Detayını İncele">
+                                        <i class="fa-solid fa-magnifying-glass text-xs"></i>
+                                    </button>
+                                    
+                                    {% if not error.is_resolved %}
+                                        {% if error.task_name %}
+                                        <button id="retry-btn-{{ error.id }}" onclick="retryTask({{ error.id }})" 
+                                                class="w-8 h-8 rounded-lg bg-panel border border-borderline text-muted hover:text-accent hover:border-accent transition-colors flex items-center justify-center" title="Görevi Yeniden Dene">
+                                            <i class="fa-solid fa-rotate-right text-xs"></i>
+                                        </button>
+                                        {% endif %}
+                                        <button id="resolve-btn-{{ error.id }}" onclick="markAsResolved({{ error.id }})" 
+                                                class="w-8 h-8 rounded-lg bg-panel border border-borderline text-muted hover:text-green-500 hover:border-green-500 transition-colors flex items-center justify-center" title="Çözüldü Olarak İşaretle">
+                                            <i class="fa-solid fa-check text-xs"></i>
+                                        </button>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="7" class="p-8 text-center text-muted">
+                                <div class="w-16 h-16 bg-green-500/10 text-green-500 rounded-full flex items-center justify-center mx-auto mb-3">
+                                    <i class="fa-solid fa-shield-check text-2xl"></i>
+                                </div>
+                                <p class="font-medium">Harika! Sistemde kaydedilmiş hiçbir hata yok.</p>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="traceback-modal" class="hidden fixed inset-0 z-[110] items-center justify-center bg-black/70 backdrop-blur-sm p-4 opacity-0 transition-opacity duration-300">
+    <div class="bg-panel w-full max-w-4xl rounded-2xl border border-borderline shadow-2xl flex flex-col max-h-[85vh] transform scale-95 transition-transform duration-300" id="traceback-box">
+        <div class="p-4 md:p-5 border-b border-borderline flex justify-between items-center bg-hover rounded-t-2xl">
+            <div>
+                <h3 class="font-bold text-lg text-primary flex items-center gap-2">
+                    <i class="fa-solid fa-bug text-red-500"></i> Hata Detayı <span id="modal-err-code" class="text-xs bg-red-500/20 text-red-500 px-2 py-0.5 rounded ml-2"></span>
+                </h3>
+                <p id="modal-err-msg" class="text-xs text-muted mt-1 truncate max-w-[300px] sm:max-w-md"></p>
+            </div>
+            <button onclick="closeTracebackModal()" class="text-muted hover:text-primary transition-colors p-2"><i class="fa-solid fa-xmark text-lg"></i></button>
+        </div>
+        <div class="p-4 bg-[#0d0d0d] flex-1 overflow-y-auto custom-scrollbar rounded-b-2xl">
+            <pre><code id="modal-traceback" class="language-python text-[11px] md:text-xs text-red-400 font-mono whitespace-pre-wrap word-break-all"></code></pre>
+        </div>
+    </div>
+</div>
+
+<div id="action-confirm-modal" class="hidden fixed inset-0 z-[120] items-center justify-center bg-black/70 backdrop-blur-sm p-4 opacity-0 transition-opacity duration-300">
+    <div class="bg-panel w-full max-w-sm rounded-3xl border border-borderline shadow-2xl flex flex-col transform scale-95 transition-transform duration-300" id="action-confirm-box">
+        <div class="p-6 text-center">
+            <div id="action-confirm-icon-bg" class="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+                <i id="action-confirm-icon" class="text-2xl"></i>
+            </div>
+            <h3 id="action-confirm-title" class="font-bold text-xl text-primary mb-2"></h3>
+            <p id="action-confirm-desc" class="text-sm text-muted mb-6"></p>
+            <div class="flex items-center gap-3">
+                <button onclick="closeActionConfirm()" class="flex-1 py-2.5 rounded-xl bg-hover text-primary hover:bg-borderline transition-colors font-medium text-sm">İptal</button>
+                <button id="action-confirm-btn" class="flex-1 py-2.5 rounded-xl text-white font-medium transition-transform active:scale-95 flex items-center justify-center gap-2 text-sm shadow-lg"></button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Highlight.js eğer varsa kodu renklendirsin
+    if (typeof hljs !== 'undefined') {
+        hljs.configure({ ignoreUnescapedHTML: true });
+    }
+
+    // --- TRACEBACK MODALI FONKSİYONLARI ---
+    function showTracebackModal(code, msg, traceback) {
+        document.getElementById('modal-err-code').innerText = code;
+        document.getElementById('modal-err-msg').innerText = msg;
+        const tbElement = document.getElementById('modal-traceback');
+        tbElement.textContent = traceback;
+        if (typeof hljs !== 'undefined') { hljs.highlightElement(tbElement); }
+        
+        const modal = document.getElementById('traceback-modal');
+        const box = document.getElementById('traceback-box');
+        modal.classList.remove('hidden');
+        modal.style.display = 'flex';
+        setTimeout(() => { modal.classList.remove('opacity-0'); box.classList.remove('scale-95'); }, 10);
+    }
+
+    function closeTracebackModal() {
+        const modal = document.getElementById('traceback-modal');
+        const box = document.getElementById('traceback-box');
+        modal.classList.add('opacity-0');
+        box.classList.add('scale-95');
+        setTimeout(() => { modal.classList.add('hidden'); modal.style.display = 'none'; }, 300);
+    }
+
+    document.getElementById('traceback-modal').addEventListener('click', function(e) {
+        if (e.target === this) { closeTracebackModal(); }
+    });
+
+    // --- CSRF TOKEN OKUYUCU ---
+    function getCookieLocal(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    // ==========================================
+    // YENİ VE KUSURSUZ MODAL MOTORU
+    // ==========================================
+    let currentActionCallback = null;
+
+    function openActionConfirm(title, desc, btnText, btnColorClass, iconClass, iconBgClass, callback) {
+        document.getElementById('action-confirm-title').innerText = title;
+        document.getElementById('action-confirm-desc').innerText = desc;
+
+        document.getElementById('action-confirm-icon-bg').className = `w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 ${iconBgClass}`;
+        document.getElementById('action-confirm-icon').className = `text-2xl ${iconClass}`;
+
+        const btn = document.getElementById('action-confirm-btn');
+        btn.innerHTML = btnText;
+        btn.className = `flex-1 py-2.5 rounded-xl text-white font-medium transition-transform active:scale-95 flex items-center justify-center gap-2 text-sm shadow-current/20 ${btnColorClass}`;
+        btn.disabled = false;
+
+        currentActionCallback = callback;
+
+        const modal = document.getElementById('action-confirm-modal');
+        const box = document.getElementById('action-confirm-box');
+        modal.classList.remove('hidden');
+        modal.style.display = 'flex';
+        setTimeout(() => { modal.classList.remove('opacity-0'); box.classList.remove('scale-95'); }, 10);
+    }
+
+    function closeActionConfirm() {
+        const modal = document.getElementById('action-confirm-modal');
+        const box = document.getElementById('action-confirm-box');
+        modal.classList.add('opacity-0');
+        box.classList.add('scale-95');
+        setTimeout(() => { modal.classList.add('hidden'); modal.style.display = 'none'; currentActionCallback = null; }, 300);
+    }
+
+    // Modaldaki Onayla Butonu Tıklanması
+    document.getElementById('action-confirm-btn').addEventListener('click', function() {
+        if (currentActionCallback) {
+            const originalText = this.innerHTML;
+            this.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Bekleyin...';
+            this.disabled = true;
+            currentActionCallback(this, originalText);
+        }
+    });
+
+    // ==========================================
+    // ÇÖZÜLDÜ İŞARETLEME İŞLEMİ
+    // ==========================================
+    function markAsResolved(logId) {
+        openActionConfirm(
+            'Hatayı Çözüldü İşaretle', 
+            'Bu hatayı inceleyip çözdüğünüzü onaylıyor musunuz?', 
+            'Evet, Onayla', 
+            'bg-green-500 hover:bg-green-600', 
+            'fa-solid fa-check', 
+            'bg-green-500/10 text-green-500',
+            (modalBtn, originalText) => {
+                
+                // DJANGO DINAMIK URL YAPIŞTIRICI: 404 HATASINI BİTİREN KOD BURASI
+                const targetUrl = "{% url 'backoffice:resolve_error_ajax' 0 %}".replace('0', logId);
+
+                fetch(targetUrl, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': getCookieLocal('csrftoken'),
+                        'Content-Type': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                })
+                .then(async response => {
+                    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                    return response.json();
+                })
+                .then(data => {
+                    closeActionConfirm();
+                    if (data.status === 'success') {
+                        const btn = document.getElementById(`resolve-btn-${logId}`);
+                        if(btn) btn.remove();
+                        const retryBtn = document.getElementById(`retry-btn-${logId}`);
+                        if(retryBtn) retryBtn.remove();
+                        
+                        const badge = document.getElementById(`status-badge-${logId}`);
+                        if(badge) {
+                            badge.className = "px-2 py-1 bg-green-500/10 text-green-500 border border-green-500/20 rounded text-[10px] font-bold uppercase tracking-wider";
+                            badge.innerText = "ÇÖZÜLDÜ";
+                        }
+                        
+                        const row = document.getElementById(`error-row-${logId}`);
+                        if(row) row.classList.add('opacity-50', 'grayscale-[50%]');
+                        
+                        if(typeof showToast === 'function') showToast("Hata çözüldü olarak işaretlendi.", "success");
+                        else alert("Başarılı: İşlem tamamlandı.");
+                    } else {
+                        if(typeof showToast === 'function') showToast("İşlem başarısız: " + data.message, "error");
+                        else alert("Hata: " + data.message);
+                    }
+                })
+                .catch(err => {
+                    closeActionConfirm();
+                    console.error("Fetch Hatası:", err);
+                    if(typeof showToast === 'function') showToast("Bağlantı hatası: " + err.message, "error");
+                    else alert("Bağlantı hatası: " + err.message);
+                });
+            }
+        );
+    }
+
+    // ==========================================
+    // YENİDEN DENE (RETRY) İŞLEMİ
+    // ==========================================
+    function retryTask(logId) {
+        openActionConfirm(
+            'Görevi Yeniden Başlat', 
+            'Yarım kalan bu arkaplan görevini kaldığı yerden tekrar Celery kuyruğuna eklemek istediğinize emin misiniz?', 
+            'Görevi Yeniden Başlat', 
+            'bg-accent hover:bg-accent/90', 
+            'fa-solid fa-rotate-right', 
+            'bg-accent/10 text-accent',
+            (modalBtn, originalText) => {
+                
+                // DJANGO DINAMIK URL YAPIŞTIRICI: 404 HATASINI BİTİREN KOD BURASI
+                const targetUrl = "{% url 'backoffice:retry_task_ajax' 0 %}".replace('0', logId);
+
+                fetch(targetUrl, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': getCookieLocal('csrftoken'),
+                        'Content-Type': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                })
+                .then(async response => {
+                    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                    return response.json();
+                })
+                .then(data => {
+                    closeActionConfirm();
+                    if (data.status === 'success') {
+                        const btn = document.getElementById(`retry-btn-${logId}`);
+                        if(btn) btn.remove();
+                        const resolveBtn = document.getElementById(`resolve-btn-${logId}`);
+                        if(resolveBtn) resolveBtn.remove();
+                        
+                        const badge = document.getElementById(`status-badge-${logId}`);
+                        if(badge) {
+                            badge.className = "px-2 py-1 bg-green-500/10 text-green-500 border border-green-500/20 rounded text-[10px] font-bold uppercase tracking-wider";
+                            badge.innerText = "ÇÖZÜLDÜ";
+                        }
+                        
+                        const row = document.getElementById(`error-row-${logId}`);
+                        if(row) row.classList.add('opacity-50', 'grayscale-[50%]');
+                        
+                        if(typeof showToast === 'function') showToast(data.message, "success");
+                        else alert("Başarılı: " + data.message);
+                    } else {
+                        if(typeof showToast === 'function') showToast("Başarısız: " + data.message, "error");
+                        else alert("Hata: " + data.message);
+                    }
+                })
+                .catch(err => {
+                    closeActionConfirm();
+                    console.error("Fetch Hatası:", err);
+                    if(typeof showToast === 'function') showToast("Sistemsel hata: " + err.message, "error");
+                    else alert("Sistemsel hata: " + err.message);
+                });
+            }
+        );
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,63 @@
+<script>
+    // ==========================================
+    // SEKME (TAB) VE AKORDEON SİSTEMİ
+    // ==========================================
+    function switchTab(tabName) {
+        const docTab = document.getElementById('tab-content-documents');
+        const qaTab = document.getElementById('tab-content-qa');
+        const docBtn = document.getElementById('tab-btn-documents');
+        const qaBtn = document.getElementById('tab-btn-qa');
+
+        if (tabName === 'documents') {
+            docTab.style.display = 'block'; 
+            qaTab.style.display = 'none';
+            docBtn.className = 'whitespace-nowrap flex-shrink-0 px-6 py-3 text-sm font-bold border-b-2 border-accent text-accent transition-colors flex items-center gap-2';
+            qaBtn.className = 'whitespace-nowrap flex-shrink-0 px-6 py-3 text-sm font-bold border-b-2 border-transparent text-muted hover:text-primary transition-colors flex items-center gap-2';
+        } else {
+            docTab.style.display = 'none'; 
+            qaTab.style.display = 'block';
+            qaBtn.className = 'whitespace-nowrap flex-shrink-0 px-6 py-3 text-sm font-bold border-b-2 border-accent text-accent transition-colors flex items-center gap-2';
+            docBtn.className = 'whitespace-nowrap flex-shrink-0 px-6 py-3 text-sm font-bold border-b-2 border-transparent text-muted hover:text-primary transition-colors flex items-center gap-2';
+        }
+    }
+
+    // İSİM DEĞİŞTİRİLDİ (Global Çakışmayı Önlemek İçin)
+    function toggleQaAccordion(contentId, iconId) {
+        const content = document.getElementById(contentId);
+        const icon = document.getElementById(iconId);
+        
+        if (content.classList.contains('hidden')) {
+            content.classList.remove('hidden');
+            icon.style.transform = 'rotate(180deg)';
+        } else {
+            content.classList.add('hidden');
+            icon.style.transform = 'rotate(0deg)';
+        }
+    }
+
+    // URL'de #documents varsa direkt Kaynak Belgeler sekmesini aç
+    document.addEventListener('DOMContentLoaded', () => {
+        if (window.location.hash === '#documents') {
+            switchTab('documents');
+        }
+    });
+
+    // ==========================================
+    // ARAMA VE FİLTRELEME İŞLEMLERİ
+    // ==========================================
+    function filterQATable() {
+        const query = document.getElementById('qaSearchInput').value.toLowerCase();
+        document.querySelectorAll('.qa-row-item').forEach(row => {
+            const text = Array.from(row.querySelectorAll('.qa-search-target')).map(td => td.innerText).join(' ').toLowerCase();
+            row.style.display = text.includes(query) ? '' : 'none';
+        });
+    }
+
+    function filterDocTable() {
+        const query = document.getElementById('docSearchInput').value.toLowerCase();
+        document.querySelectorAll('.doc-row-item').forEach(row => {
+            const text = Array.from(row.querySelectorAll('.doc-search-target')).map(td => td.innerText).join(' ').toLowerCase();
+            row.style.display = text.includes(query) ? '' : 'none';
+        });
+    }
+</script>

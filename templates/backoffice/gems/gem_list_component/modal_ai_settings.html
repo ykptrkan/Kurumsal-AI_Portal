@@ -1,0 +1,69 @@
+<div class="space-y-4">
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-3 border-b border-borderline pb-3 mb-4">
+        <h4 class="text-xs font-bold uppercase tracking-widest text-accent">AI Karakteri & Küme Mimarisi</h4>
+        
+        {% if request.user.role == 'admin' %}
+        <div class="flex items-center gap-4 flex-wrap">
+            <label class="flex items-center gap-2 cursor-pointer relative group">
+                <span class="text-[9px] font-bold text-blue-500 uppercase tracking-widest">Global Ajan</span>
+                <div class="relative">
+                    <input type="checkbox" id="g_global" name="is_global_agent" class="sr-only peer" onchange="toggleAgentMirasVisibility()">
+                    <div class="w-9 h-5 bg-borderline rounded-full peer peer-checked:bg-blue-500 transition-colors"></div>
+                    <div class="absolute left-1 top-1 w-3 h-3 bg-white rounded-full transition-transform peer-checked:translate-x-4"></div>
+                </div>
+            </label>
+
+            <label class="flex items-center gap-2 cursor-pointer relative group">
+                <span class="text-[9px] font-bold text-purple-500 uppercase tracking-widest">Mikro Uzmanlık</span>
+                <div class="relative">
+                    <input type="checkbox" id="g_specific" name="is_specific_agent" class="sr-only peer" onchange="toggleAgentMirasVisibility()">
+                    <div class="w-9 h-5 bg-borderline rounded-full peer peer-checked:bg-purple-500 transition-colors"></div>
+                    <div class="absolute left-1 top-1 w-3 h-3 bg-white rounded-full transition-transform peer-checked:translate-x-4"></div>
+                </div>
+            </label>
+        </div>
+        {% endif %}
+    </div>
+    
+    <div>
+        <label class="block text-[10px] font-bold text-accent uppercase tracking-widest mb-1.5">Sistem İstemi (System Prompt) *</label>
+        <textarea id="g_prompt" name="system_prompt" rows="4" required placeholder="Sen uzman bir asistansın..." class="w-full bg-main border border-borderline rounded-xl px-4 py-2 text-sm text-primary focus:outline-none focus:border-accent transition-all resize-none"></textarea>
+    </div>
+
+    <div id="miras_agents_section" class="bg-main border border-borderline rounded-xl p-4 flex flex-col max-h-44">
+        <label class="block text-[10px] font-bold text-purple-400 uppercase tracking-widest mb-2 shrink-0">
+            <i class="fa-solid fa-network-wired mr-1"></i> Bağlı Mikro Uzmanlık Havuzları (Miras)
+        </label>
+        <div class="relative mb-2 shrink-0">
+            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-muted text-[10px]"></i>
+            <input type="text" onkeyup="filterCheckboxes(this, 'box_specific_agents')" placeholder="Mikro uzmanlık ajanı ara..." class="w-full bg-panel border border-borderline rounded-lg pl-8 pr-3 py-1 text-xs focus:outline-none focus:border-purple-400 transition-colors text-primary">
+        </div>
+        <div id="box_specific_agents" class="overflow-y-auto custom-scrollbar space-y-1 flex-1 pr-1">
+            {% for specific_gem in gems %}
+                {% if specific_gem.is_specific_agent %}
+                <label class="flex items-center gap-2 text-xs cursor-pointer hover:bg-hover p-1.5 rounded transition-colors specific-agent-item" data-gem-id="{{ specific_gem.id }}">
+                    <input type="checkbox" name="specific_agents" value="{{ specific_gem.id }}" class="specific-gem-cb rounded border-borderline bg-panel text-purple-500 focus:ring-purple-500 w-3.5 h-3.5 shrink-0">
+                    <span class="text-primary truncate">{{ specific_gem.name }}</span>
+                </label>
+                {% endif %}
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="bg-main border border-dashed border-borderline rounded-xl p-3 text-center relative {% if request.user.role == 'admin' or perms.rag.add_document %}hover:border-accent hover:bg-hover cursor-pointer group{% else %}opacity-50{% endif %} transition-colors">
+        {% if request.user.role == 'admin' or perms.rag.add_document %}
+            <input type="file" name="documents" multiple class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" accept=".pdf,.docx,.xlsx,.pptx,.txt,.md,.csv,.json">
+        {% else %}
+            <div class="absolute inset-0 w-full h-full bg-main/50 z-10 flex items-center justify-center backdrop-blur-[1px] rounded-xl" title="Sadece yetkili kişiler belge yükleyebilir."></div>
+        {% endif %}
+        <i class="fa-solid fa-cloud-arrow-up text-2xl text-muted {% if request.user.role == 'admin' or perms.rag.add_document %}group-hover:text-accent{% endif %} mb-1 transition-colors"></i>
+        <p class="text-xs font-bold text-primary">Kurum Belgelerini Yükle</p>
+        <p class="text-[9px] text-muted mt-0.5">
+            {% if request.user.role == 'admin' or perms.rag.add_document %}
+                PDF, Excel, Word, PPT, TXT, JSON vb.
+            {% else %}
+                <i class="fa-solid fa-lock text-red-500 mr-1"></i> Dosya yükleme yetkiniz bulunmamaktadır.
+            {% endif %}
+        </p>
+    </div>
+</div>

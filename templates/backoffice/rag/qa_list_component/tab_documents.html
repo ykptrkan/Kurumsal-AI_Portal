@@ -1,0 +1,120 @@
+<div id="tab-content-documents" class="hidden animate-fade-in">
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+        <div class="relative w-full sm:w-72 shrink-0">
+            <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-muted"></i>
+            <input type="text" id="docSearchInput" onkeyup="filterDocTable()" placeholder="Belge adı arayın..." class="w-full bg-panel border border-borderline rounded-xl pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:border-accent transition-colors text-primary shadow-sm">
+        </div>
+        
+        <a href="{% url 'backoffice:gem_list' %}" class="w-full sm:w-auto justify-center bg-accent hover:bg-accentHover text-onAccent px-5 py-2.5 rounded-xl text-sm font-bold shadow-lg transition-transform active:scale-95 flex items-center gap-2">
+            <i class="fa-solid fa-plus"></i> Yeni Belge Yükle
+        </a>
+    </div>
+
+    <div class="space-y-4">
+        {% for gem in gems %}
+        <div class="bg-panel border border-borderline rounded-2xl overflow-hidden shadow-sm">
+            <button onclick="toggleQaAccordion('acc-doc-{{ gem.id }}', 'icon-doc-{{ gem.id }}')" class="w-full px-6 py-4 flex justify-between items-center bg-hover focus:outline-none transition-colors">
+                <div class="flex items-center gap-3">
+                    <i class="{{ gem.icon|default:'fa-solid fa-robot' }} text-accent text-xl w-8 text-center shrink-0"></i>
+                    <div class="text-left">
+                        <span class="font-bold text-primary block truncate">{{ gem.name }}</span>
+                        <span class="text-[10px] text-muted">{{ gem.api_provider|upper }} Modeli</span>
+                    </div>
+                </div>
+                <div class="flex items-center gap-4 shrink-0">
+                    <span class="bg-accent/10 text-accent text-[11px] font-bold px-3 py-1 rounded-full border border-accent/20">
+                        {{ gem.documents.count }} Belge
+                    </span>
+                    <i id="icon-doc-{{ gem.id }}" class="fa-solid fa-chevron-down text-muted transition-transform duration-300"></i>
+                </div>
+            </button>
+
+            <div id="acc-doc-{{ gem.id }}" class="hidden border-t border-borderline">
+                {% if gem.documents.exists %}
+                <div class="w-full overflow-x-auto max-h-[500px] custom-scrollbar">
+                    <table class="w-full min-w-max text-left relative" id="doc-table-{{ gem.id }}">
+                        <thead class="bg-main/90 backdrop-blur-sm border-b border-borderline sticky top-0 z-10">
+                            <tr>
+                                <th class="p-4 text-[10px] font-bold uppercase tracking-widest text-muted whitespace-nowrap">Belge Adı</th>
+                                <th class="p-4 text-[10px] font-bold uppercase tracking-widest text-muted whitespace-nowrap">QA Üretim Durumu</th>
+                                <th class="p-4 text-[10px] font-bold uppercase tracking-widest text-muted text-right whitespace-nowrap">İşlem</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-borderline text-sm">
+                            {% for doc in gem.documents.all reversed %}
+                            <tr class="hover:bg-hover/50 transition-colors doc-row-item">
+                                <td class="p-4 font-medium text-primary flex items-center gap-3">
+                                    <div class="w-8 h-8 rounded-lg bg-accent/10 text-accent flex items-center justify-center flex-shrink-0">
+                                        {% if doc.file_type == 'pdf' %}<i class="fa-solid fa-file-pdf"></i>
+                                        {% elif doc.file_type in 'xls,xlsx,csv' %}<i class="fa-solid fa-file-excel"></i>
+                                        {% elif doc.file_type in 'doc,docx' %}<i class="fa-solid fa-file-word"></i>
+                                        {% else %}<i class="fa-solid fa-file-lines"></i>{% endif %}
+                                    </div>
+                                    <div>
+                                        <span class="block truncate max-w-[200px] sm:max-w-[300px] doc-search-target" title="{{ doc.original_filename }}">{{ doc.original_filename }}</span>
+                                        <span class="text-[10px] text-muted">{{ doc.uploaded_by.username }} • Yüklenme: {{ doc.uploaded_at|date:"d M Y" }}</span>
+                                    </div>
+                                </td>
+                                <td class="p-4 align-middle whitespace-nowrap">
+                                    {% if doc.progress_percent is not None %}
+                                        <div class="w-48">
+                                            <div class="flex justify-between text-[10px] font-bold mb-1">
+                                                <span class="text-amber-500 uppercase tracking-wider"><i class="fa-solid fa-pause mr-1"></i>Duraklatıldı</span>
+                                                <span class="text-primary">{{ doc.progress_percent }}% ({{ doc.progress_text }})</span>
+                                            </div>
+                                            <div class="w-full bg-borderline rounded-full h-1.5 overflow-hidden">
+                                                <div class="bg-amber-500 h-1.5 rounded-full" style="width: {{ doc.progress_percent }}%"></div>
+                                            </div>
+                                        </div>
+                                    {% elif doc.chunk_count > 0 %}
+                                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[10px] font-bold bg-green-500/10 text-green-500 border border-green-500/20">
+                                            <i class="fa-solid fa-check"></i> Tamamlandı ({{ doc.chunk_count }} Soru)
+                                        </span>
+                                    {% else %}
+                                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[10px] font-bold bg-muted/10 text-muted border border-borderline">
+                                            <i class="fa-regular fa-clock"></i> Başlamadı
+                                        </span>
+                                    {% endif %}
+                                </td>
+                                <td class="p-4 text-right align-middle whitespace-nowrap">
+                                    <div class="flex justify-end gap-2 sm:gap-3">
+                                        <button onclick="previewDocument({{ doc.id }})" class="text-blue-500 hover:text-blue-600 text-sm font-bold transition-colors p-2 rounded-lg hover:bg-blue-500/10" title="Belge İçeriğini Önizle">
+                                            <i class="fa-solid fa-magnifying-glass"></i>
+                                        </button>
+
+                                        {% if doc.progress_percent is not None %}
+                                            <button onclick="executeAjaxAction(event, '{% url 'backoffice:generate_dataset_view' doc.id %}', '{{ csrf_token }}', 'Soru üretme işlemi API sınırına ulaştığı için durdurulmuştu. Kaldığı yerden devam etsin mi?', this)" class="text-amber-500 hover:text-amber-600 text-xs font-bold transition-colors flex items-center gap-1 bg-amber-500/10 px-3 py-1.5 rounded-lg border border-amber-500/20" title="Kaldığı Yerden Devam Et">
+                                                <i class="fa-solid fa-play"></i> <span class="hidden sm:inline">Devam Et</span>
+                                            </button>
+                                        {% else %}
+                                            <button onclick="executeAjaxAction(event, '{% url 'backoffice:generate_dataset_view' doc.id %}', '{{ csrf_token }}', 'Bu belgeden otomatik Soru-Cevap seti üretmek istediğinize emin misiniz? Bu işlem biraz sürebilir.', this)" class="text-accent hover:text-accentHover text-xs font-bold transition-colors flex items-center gap-1 bg-accent/10 px-3 py-1.5 rounded-lg border border-accent/20" title="Soru Üret">
+                                                <i class="fa-solid fa-wand-magic-sparkles"></i> <span class="hidden sm:inline">Soru Üret</span>
+                                            </button>
+                                        {% endif %}
+                                        
+                                        <button onclick="executeAjaxAction(event, '{% url 'backoffice:document_delete' doc.id %}', '{{ csrf_token }}', 'Bu belgeyi veritabanından ve yapay zeka hafızasından silmek istediğinize emin misiniz?', this)" class="text-red-500/70 hover:text-red-500 text-sm font-bold transition-colors p-2 rounded-lg hover:bg-red-500/10" title="Sil">
+                                            <i class="fa-solid fa-trash-can"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="p-8 text-center text-muted bg-main/30">
+                    <i class="fa-solid fa-folder-open text-3xl mb-2 opacity-50"></i>
+                    <p class="text-sm">Bu asistan için henüz bir RAG belgesi yüklenmemiş.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% empty %}
+        <div class="p-8 text-center text-muted bg-panel border border-borderline rounded-2xl">
+            <i class="fa-solid fa-robot text-3xl mb-2 opacity-50"></i>
+            <p class="text-sm">Sisteme kayıtlı asistan bulunamadı.</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>

@@ -1,0 +1,69 @@
+<script>
+    // ==========================================
+    // WEBSOCKET (GERÇEK ZAMANLI BİLDİRİMLER)
+    // ==========================================
+    const notifSocket = new WebSocket(
+        (window.location.protocol === 'https:' ? 'wss://' : 'ws://') + window.location.host + '/ws/admin-notifications/'
+    );
+
+    notifSocket.onmessage = function(e) {
+        const data = JSON.parse(e.data);
+        
+        // 1. Zildeki kırmızı noktayı göster
+        document.getElementById('notif-badge').classList.remove('hidden');
+        
+        // 2. Dropdown içindeki 'X Yeni' sayacını 1 artır ve göster
+        const countText = document.getElementById('notif-count-text');
+        const countNum = document.getElementById('notif-count-number');
+        if(countNum) { countNum.innerText = parseInt(countNum.innerText || 0) + 1; }
+        if(countText) { countText.classList.remove('hidden'); }
+
+        const emptyNotif = document.getElementById('empty-notif');
+        if (emptyNotif) emptyNotif.remove();
+        
+        const notifList = document.getElementById('notif-list');
+        
+        let targetUrl = '';
+        let iconClass = '';
+        let titleText = '';
+        let borderClass = '';
+        
+        let isApproval = false;
+        let displaySender = data.sender || '';
+
+        if (displaySender.startsWith('__APPROVAL__')) {
+            isApproval = true;
+            displaySender = displaySender.replace('__APPROVAL__', '');
+        }
+
+        if (isApproval) {
+            targetUrl = `{% url 'backoffice:review_requests' %}`; 
+            iconClass = 'fa-solid fa-stamp text-yellow-500';
+            titleText = `<span class="font-bold text-yellow-500">${displaySender}</span> onay bekliyor.`;
+            borderClass = 'border-l-yellow-500';
+        } else {
+            targetUrl = `{% url 'backoffice:ticket_list' %}?open_ticket=${data.id}`;
+            iconClass = 'fa-solid fa-headset text-accent';
+            titleText = `<span class="font-bold text-accent">${displaySender}</span> destek talebi açtı.`;
+            borderClass = 'border-l-accent';
+        }
+        
+        const newNotifHTML = `
+            <a href="${targetUrl}" class="block px-4 py-3 hover:bg-hover transition-colors border-b border-borderline/50 border-l-4 ${borderClass} bg-main/40 opacity-100">
+                <div class="flex items-start gap-3">
+                    <div class="mt-1"><i class="${iconClass}"></i></div>
+                    <div>
+                        <p class="text-[13px] font-medium text-primary">${titleText}</p>
+                        <p class="text-xs text-muted mt-0.5 truncate w-56">${data.subject}</p>
+                        <p class="text-[10px] text-muted mt-1 font-bold opacity-50">${data.time}</p>
+                    </div>
+                </div>
+            </a>
+        `;
+        
+        notifList.insertAdjacentHTML('afterbegin', newNotifHTML);
+
+        const toastMsg = isApproval ? 'YENİ ONAY TALEBİ' : 'YENİ DESTEK TALEBİ';
+        showToast(`${toastMsg}: ${displaySender}`, 'info');
+    };
+</script>

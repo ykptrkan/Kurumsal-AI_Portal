@@ -1,0 +1,49 @@
+<div class="bg-panel border border-borderline p-4 sm:p-6 rounded-2xl shadow-lg flex flex-col w-full">
+    <h4 class="text-sm font-bold text-primary mb-6 flex items-center gap-2 shrink-0">
+        <i class="fa-solid fa-fire text-amber-500"></i> En Maliyetli Asistanlar (USD)
+    </h4>
+    <div class="flex-1 w-full min-h-[200px] sm:min-h-[250px] relative">
+        <canvas id="gemBarChart"></canvas>
+    </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    const barCtx = document.getElementById('gemBarChart');
+    if (!barCtx) return;
+
+    let gemLabels = []; let gemCostData = [];
+    try { 
+        gemLabels = JSON.parse('{{ gem_labels|safe }}'); 
+        gemCostData = JSON.parse('{{ gem_cost_data|safe }}'); 
+    } catch(e) {}
+
+    if (gemCostData.length > 0) {
+        new Chart(barCtx.getContext('2d'), {
+            type: 'bar',
+            data: {
+                labels: gemLabels,
+                datasets: [{
+                    label: 'Maliyet (USD)', data: gemCostData,
+                    backgroundColor: 'rgba(245, 158, 11, 0.8)', hoverBackgroundColor: chartColors.amber,
+                    borderRadius: 6, barPercentage: 0.6
+                }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: { 
+                    legend: { display: false },
+                    tooltip: { backgroundColor: 'rgba(15, 23, 42, 0.9)', padding: 10, cornerRadius: 8, callbacks: { label: function(context) { return ' ' + formatUSD(context.raw); } } }
+                },
+                scales: {
+                    y: { beginAtZero: true, grid: { color: chartColors.grid }, ticks: { font: {size: isMobileChart ? 9 : 11}, callback: function(value) { return '$' + value.toFixed(3); } } },
+                    x: { grid: { display: false }, ticks: { font: {size: isMobileChart ? 9 : 11} } }
+                }
+            }
+        });
+    } else {
+        barCtx.style.display = 'none';
+        barCtx.parentElement.innerHTML = '<div class="h-full flex flex-col items-center justify-center text-muted opacity-50"><i class="fa-solid fa-chart-column text-4xl mb-2"></i><p class="text-sm">Henüz yeterli veri yok.</p></div>';
+    }
+});
+</script>

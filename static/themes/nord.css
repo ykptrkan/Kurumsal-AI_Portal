@@ -1,0 +1,13 @@
+:root {
+    --bg-main: #2e3440;
+    --bg-panel: #3b4252;
+    --bg-hover: #434c5e;
+    --border-line: #4c566a;
+    --text-primary: #eceff4;
+    --text-muted: #d8dee9;
+    --accent: #88c0d0;
+    --accent-hover: #81a1c1;
+    --header-bg: rgba(46, 52, 64, 0.85);
+    /* Nord'un buz mavisi vurgusunun üzerinde Nord'un kendi koyu zemin rengi harika bir kontrast yaratır */
+    --text-on-accent: #2e3440;
+}

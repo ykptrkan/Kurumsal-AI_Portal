@@ -1,0 +1,125 @@
+<script>
+    // ==========================================
+    // SIDEBAR KÜÇÜLTME/BÜYÜTME (COLLAPSE) VE MOBİL
+    // ==========================================
+    function toggleSidebar() {
+        const sidebar = document.getElementById('sidebar');
+        const overlay = document.getElementById('sidebar-overlay');
+        const toggleIcon = document.getElementById('desktop-toggle-icon');
+        const isMobile = window.innerWidth < 1024;
+
+        if (isMobile) {
+            sidebar.classList.toggle('-translate-x-full');
+            overlay.classList.toggle('hidden');
+        } else {
+            document.documentElement.classList.toggle('sidebar-collapsed');
+            
+            if (document.documentElement.classList.contains('sidebar-collapsed')) {
+                
+                if(toggleIcon) {
+                    toggleIcon.classList.remove('fa-bars-staggered');
+                    toggleIcon.classList.add('fa-bars');
+                }
+                localStorage.setItem('backofficeSidebarState', 'collapsed');
+            } else {
+                
+                if(toggleIcon) {
+                    toggleIcon.classList.remove('fa-bars');
+                    toggleIcon.classList.add('fa-bars-staggered');
+                }
+                localStorage.setItem('backofficeSidebarState', 'expanded');
+            }
+        }
+    }
+
+
+
+    // ==========================================
+    // SİDEBAR AKORDEON MANTIĞI (İSİM DÜZELTİLDİ!)
+    // ==========================================
+    function toggleSidebarAccordion(id, btnElement) {
+        const content = document.getElementById(id);
+        const icon = btnElement.querySelector('.chevron-icon');
+        
+        if (content.classList.contains('open')) {
+            content.classList.remove('open');
+            if(icon) icon.classList.remove('open');
+        } else {
+            content.classList.add('open');
+            if(icon) icon.classList.add('open');
+        }
+    }
+
+    function searchMenu() {
+        const query = document.getElementById('menu-search-input').value.toLowerCase();
+        const sections = document.querySelectorAll('.menu-section');
+        const sidebar = document.getElementById('sidebar');
+        
+        if (query !== '' && document.documentElement.classList.contains('sidebar-collapsed') && window.innerWidth >= 1024) {
+            toggleSidebar(); 
+        }
+        
+        sections.forEach(section => {
+            const items = section.querySelectorAll('.menu-item');
+            let hasVisibleItem = false;
+            
+            items.forEach(item => {
+                const text = item.querySelector('.item-text').innerText.toLowerCase();
+                if (text.includes(query)) {
+                    item.style.display = 'flex';
+                    hasVisibleItem = true;
+                } else {
+                    item.style.display = 'none';
+                }
+            });
+
+            const content = section.querySelector('.accordion-content');
+            const icon = section.querySelector('.chevron-icon');
+            
+            if (query !== '') {
+                if (hasVisibleItem) {
+                    section.style.display = 'block';
+                    content.classList.add('open');
+                    if(icon) icon.classList.add('open');
+                } else {
+                    section.style.display = 'none';
+                }
+            } else {
+                section.style.display = 'block';
+                items.forEach(item => item.style.display = 'flex');
+                content.classList.remove('open');
+                if(icon) icon.classList.remove('open');
+            }
+        });
+    }
+
+
+
+    // ==========================================
+    // DROPDOWN MENÜ YÖNETİMİ
+    // ==========================================
+    function toggleNotifMenu(event) {
+        event.stopPropagation();
+        document.getElementById('notif-dropdown-menu').classList.toggle('hidden');
+        document.getElementById('notif-badge').classList.add('hidden'); 
+    }
+
+    function toggleAdminMenu(event) {
+        event.stopPropagation();
+        document.getElementById('admin-dropdown-menu').classList.toggle('hidden');
+    }
+
+    document.addEventListener('click', function(event) {
+        const adminMenu = document.getElementById('admin-dropdown-menu');
+        const toggleAdminBtn = event.target.closest('button[onclick="toggleAdminMenu(event)"]');
+        if (adminMenu && !adminMenu.classList.contains('hidden') && !adminMenu.contains(event.target) && !toggleAdminBtn) {
+            adminMenu.classList.add('hidden');
+        }
+
+        const notifMenu = document.getElementById('notif-dropdown-menu');
+        const toggleNotifBtn = event.target.closest('button[onclick="toggleNotifMenu(event)"]');
+        if (notifMenu && !notifMenu.classList.contains('hidden') && !notifMenu.contains(event.target) && !toggleNotifBtn) {
+            notifMenu.classList.add('hidden');
+        }
+    });
+</script>

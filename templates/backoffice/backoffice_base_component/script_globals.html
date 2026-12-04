@@ -1,0 +1,120 @@
+<script>
+    // ==========================================
+    // ÇEREZ, TEMA VE FONT İŞLEMLERİ
+    // ==========================================
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    function setTheme(themeCode, cssFilename) {
+        const csrfToken = getCookie('csrftoken');
+        fetch('{% url "accounts:update_theme" %}', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
+            body: JSON.stringify({ theme: themeCode })
+        }).then(() => location.reload());
+    }
+
+    function setFont(fontId) {
+        const csrfToken = getCookie('csrftoken');
+        fetch('{% url "accounts:update_font" %}', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
+            body: JSON.stringify({ font_id: fontId })
+        }).then(() => location.reload());
+    }
+
+    // ==========================================
+    // PROMISE TABANLI ÖZEL ONAY MODALI
+    // ==========================================
+    function showConfirmModal(message) {
+        return new Promise((resolve) => {
+            const modal = document.getElementById('custom-confirm-modal');
+            const msgEl = document.getElementById('custom-confirm-message');
+            const btnOk = document.getElementById('custom-confirm-ok');
+            const btnCancel = document.getElementById('custom-confirm-cancel');
+
+            msgEl.innerText = message || "Bu işlemi yapmak istediğinize emin misiniz?";
+            modal.classList.remove('hidden');
+
+            const cleanup = () => {
+                modal.classList.add('hidden');
+                btnOk.removeEventListener('click', onOk);
+                btnCancel.removeEventListener('click', onCancel);
+                document.removeEventListener('keydown', onKey);
+            };
+
+            const onOk = () => { cleanup(); resolve(true); };
+            const onCancel = () => { cleanup(); resolve(false); };
+
+            const onKey = event => { if (event.key === 'Escape') onCancel(); };
+            document.addEventListener('keydown', onKey);
+            btnOk.addEventListener('click', onOk);
+            btnCancel.addEventListener('click', onCancel);
+        });
+    }
+
+    // ==========================================
+    // MODERN TOAST BİLDİRİM SİSTEMİ
+    // ==========================================
+    function showToast(message, type = 'success') {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        
+        let bgClass = type === 'error' ? 'bg-red-500/10 border-red-500/20 text-red-500' : 
+                      (type === 'info' ? 'bg-blue-500/10 border-blue-500/20 text-blue-500' : 'bg-green-500/10 border-green-500/20 text-green-500');
+        let iconClass = type === 'error' ? 'fa-circle-exclamation' : 
+                        (type === 'info' ? 'fa-circle-info' : 'fa-circle-check');
+
+        toast.className = `flex items-center gap-3 px-4 py-3 rounded-xl border shadow-lg backdrop-blur-md transform transition-all duration-300 translate-y-10 opacity-0 ${bgClass} pointer-events-auto`;
+        toast.innerHTML = `<i class="fa-solid ${iconClass} text-lg"></i> <span class="text-sm font-bold"></span>`;
+        
+        toast.querySelector('span').textContent = message;
+        container.appendChild(toast);
+        
+        requestAnimationFrame(() => {
+            toast.classList.remove('translate-y-10', 'opacity-0');
+        });
+        
+        setTimeout(() => {
+            toast.classList.add('opacity-0', 'translate-x-10');
+            setTimeout(() => toast.remove(), 300);
+        }, 3000);
+    }
+
+    // ==========================================
+    // SAYFA YÜKLENDİĞİNDE: MESAJLARI VE SCROLL'U KORU
+    // ==========================================
+    document.addEventListener('DOMContentLoaded', function() {
+        const scrollPos = sessionStorage.getItem('backofficeScrollPos');
+        const scrollArea = document.querySelector('.flex-1.overflow-y-auto.custom-scrollbar');
+        if (scrollPos && scrollArea) {
+            scrollArea.scrollTop = parseInt(scrollPos);
+            sessionStorage.removeItem('backofficeScrollPos'); 
+        }
+
+        const pendingToast = sessionStorage.getItem('toastMessage');
+        if (pendingToast) {
+            showToast(pendingToast, sessionStorage.getItem('toastType') || 'success');
+            sessionStorage.removeItem('toastMessage');
+            sessionStorage.removeItem('toastType');
+        }
+
+        {% if messages %}
+            {% for message in messages %}
+                showToast("{{ message|escapejs }}", "{% if message.tags == 'error' %}error{% elif message.tags == 'info' %}info{% else %}success{% endif %}");
+            {% endfor %}
+        {% endif %}
+    });
+</script>

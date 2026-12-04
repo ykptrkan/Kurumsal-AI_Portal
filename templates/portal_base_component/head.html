@@ -1,0 +1,88 @@
+{% load static %}
+<script>
+    try {
+        document.documentElement.classList.toggle('sidebar-collapsed', localStorage.getItem('sidebarState') === 'collapsed');
+    } catch { /* Depolama kapalıysa geniş menüyle aç. */ }
+</script>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+{% if site_config.favicon_image %}
+    <link rel="icon" href="{{ site_config.favicon_image.url }}">
+
+{% endif %}
+
+{% if request.user.is_authenticated and request.user.theme %}
+    <link id="theme-stylesheet" rel="stylesheet" href="{% static 'themes/' %}{{ request.user.theme.css_filename }}">
+{% else %}
+    <link id="theme-stylesheet" rel="stylesheet" href="{% static 'themes/dark.css' %}">
+{% endif %}
+
+<link rel="stylesheet" href="{% static 'css/tailwind_compiled.css' %}">
+
+<link rel="stylesheet" href="{% static 'vendor/fontawesome/css/all.min.css' %}">
+
+{% if request.user.is_authenticated and request.user.font %}
+<style>
+    @font-face {
+        font-family: '{{ request.user.font.font_family }}';
+        src: url("{% static 'fonts/' %}{{ request.user.font.font_filename }}") format('truetype');
+        font-weight: normal;
+        font-display: swap;
+    }
+    body { font-family: '{{ request.user.font.font_family }}', sans-serif; }
+</style>
+{% else %}
+<style>
+    @font-face {
+        font-family: 'Inter';
+        src: url("{% static 'fonts/Inter-VariableFont_opsz,wght.ttf' %}") format('truetype');
+        font-weight: 100 900;
+        font-display: swap;
+    }
+    body { font-family: 'Inter', sans-serif; }
+</style>
+{% endif %}
+
+<style>
+    body { height: 100dvh; margin: 0; overflow: hidden; display: flex; transition: background-color 0.3s ease, color 0.3s ease; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border-line); border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    
+    .markdown-content { display: block !important; width: 100%; word-wrap: break-word; overflow-wrap: break-word; white-space: pre-wrap; line-height: 1.6; }
+    .markdown-content p { display: block !important; margin-bottom: 1rem !important; width: 100% !important; }
+    .markdown-content ul, .markdown-content ol { display: block !important; margin-bottom: 1rem; padding-left: 1.5rem; }
+    .markdown-content li { display: list-item !important; margin-bottom: 0.5rem; }
+    .markdown-content code { background: var(--bg-hover); padding: 0.2rem 0.4rem; border-radius: 4px; font-family: monospace; color: var(--accent); }
+
+    #toast { position: fixed; bottom: 2rem; left: 50%; transform: translateX(-50%) translateY(100px); transition: transform 0.3s ease-out; z-index: 1000; }
+    #toast.show { transform: translateX(-50%) translateY(0); }
+    .active-chat { background: var(--bg-hover); color: var(--text-primary); font-weight: 500; }
+
+    #sidebar { transition: width 0.3s ease, transform 0.3s ease; }
+    .nav-text { transition: opacity 0.2s ease; white-space: nowrap; }
+
+    @media (min-width: 1024px) {
+        html.sidebar-collapsed #sidebar { width: 45px !important; }
+        html.sidebar-collapsed #sidebar #shortcuts-section,
+        html.sidebar-collapsed #sidebar #search-section,
+        html.sidebar-collapsed #sidebar #chat-history-section,
+        html.sidebar-collapsed #sidebar .nav-text,
+        html.sidebar-collapsed #sidebar .logo-header a { display: none !important; }
+        html.sidebar-collapsed #sidebar .logo-header { justify-content: center !important; padding: 0 !important; }
+        html.sidebar-collapsed #sidebar .new-chat-container,
+        html.sidebar-collapsed #sidebar .bottom-section { padding-left: 0 !important; padding-right: 0 !important; align-items: center !important; }
+        html.sidebar-collapsed #sidebar .profile-wrapper { width: 100% !important; display: flex !important; justify-content: center !important; }
+        html.sidebar-collapsed #sidebar .nav-item { justify-content: center !important; padding: 0 !important; width: 34px !important; height: 34px !important; margin-left: auto !important; margin-right: auto !important; border-radius: 10px !important; }
+        html.sidebar-collapsed #sidebar .nav-item i { margin: 0 !important; width: auto !important; font-size: 1.1rem !important; }
+        html.sidebar-collapsed #sidebar .profile-btn { padding: 0 !important; justify-content: center !important; width: 34px !important; height: 34px !important; margin: 0 !important; background: transparent !important; }
+        html.sidebar-collapsed #sidebar .profile-btn .avatar-circle { width: 28px !important; height: 28px !important; font-size: 0.75rem !important;}
+        html.sidebar-collapsed #sidebar #settings-menu { left: 55px !important; bottom: 0 !important; width: 220px !important; margin-bottom: 0 !important; }
+    }
+</style>
+<link rel="stylesheet" href="{% static 'css/workspace.css' %}">

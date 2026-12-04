@@ -1,0 +1,56 @@
+{% extends 'backoffice/base.html' %}
+
+{% block title %}Prompt Kütüphanesi Yönetimi{% endblock %}
+
+{% block content %}
+<div class="p-4 md:p-6">
+    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-8">
+        <div>
+            <h1 class="text-2xl font-bold text-primary">Prompt Şablonları</h1>
+            <p class="text-sm text-muted mt-1">Kullanıcıların sohbet ekranında göreceği hazır komutları buradan yönetin.</p>
+        </div>
+        <a href="{% url 'backoffice:prompt_create' %}" class="w-full sm:w-auto justify-center bg-accent hover:bg-accentHover text-onAccent px-4 py-2.5 rounded-lg text-sm font-medium transition-colors shadow-lg flex items-center gap-2">
+            <i class="fa-solid fa-plus"></i> Yeni Ekle
+        </a>
+    </div>
+
+    <div class="bg-panel border border-borderline rounded-xl overflow-x-auto custom-scrollbar shadow-sm w-full">
+        <table class="w-full min-w-max text-left border-collapse">
+            <thead>
+                <tr class="bg-hover border-b border-borderline text-xs uppercase tracking-wider text-muted font-bold">
+                    <th class="p-4 whitespace-nowrap">Durum</th>
+                    <th class="p-4 whitespace-nowrap">Başlık</th>
+                    <th class="p-4 hidden md:table-cell whitespace-nowrap">İçerik Özeti</th>
+                    <th class="p-4 text-right whitespace-nowrap">İşlem</th>
+                </tr>
+            </thead>
+            <tbody class="text-sm text-primary divide-y divide-borderline">
+                {% for prompt in prompts %}
+                <tr class="hover:bg-hover/50 transition-colors">
+                    <td class="p-4">
+                        {% if prompt.is_active %}
+                        <span class="inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-[10px] font-bold bg-green-500/10 text-green-500 border border-green-500/20"><div class="w-1.5 h-1.5 rounded-full bg-green-500"></div> Aktif</span>
+                        {% else %}
+                        <span class="inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-[10px] font-bold bg-red-500/10 text-red-500 border border-red-500/20"><div class="w-1.5 h-1.5 rounded-full bg-red-500"></div> Pasif</span>
+                        {% endif %}
+                    </td>
+                    <td class="p-4 font-medium flex items-center gap-3">
+                        <div class="w-8 h-8 rounded-lg bg-main border border-borderline flex items-center justify-center text-accent shrink-0"><i class="{{ prompt.icon }}"></i></div>
+                        {{ prompt.title }}
+                    </td>
+                    <td class="p-4 text-muted hidden md:table-cell max-w-xs truncate">{{ prompt.content }}</td>
+                    <td class="p-4 text-right whitespace-nowrap">
+                        <a href="{% url 'backoffice:prompt_edit' prompt.id %}" class="text-muted hover:text-accent p-2 transition-colors" title="Düzenle"><i class="fa-solid fa-pen-to-square"></i></a>
+                        <button type="button" onclick="executeAjaxAction(event, '{% url 'backoffice:prompt_delete' prompt.id %}', '{{ csrf_token }}', 'Bu şablonu silmek istediğinize emin misiniz?', this)" class="text-muted hover:text-red-500 p-2 transition-colors ml-1" title="Sil"><i class="fa-regular fa-trash-can"></i></button>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="4" class="p-8 text-center text-muted">Henüz hiç prompt şablonu eklenmemiş.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

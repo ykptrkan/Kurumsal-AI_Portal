@@ -1,0 +1,13 @@
+:root {
+    --bg-main: #fdf6e3;
+    --bg-panel: #eee8d5;
+    --bg-hover: #e6dfcb;
+    --border-line: #ccc4b0;
+    --text-primary: #657b83;
+    --text-muted: #93a1a1;
+    --accent: #2aa198; /* Solarized özel cam göbeği/turkuaz vurgu */
+    --accent-hover: #268bd2;
+    --header-bg: rgba(253, 246, 227, 0.85);
+    /* Turkuaz butonun üzerine bembeyaz yazı */
+    --text-on-accent: #ffffff;
+}

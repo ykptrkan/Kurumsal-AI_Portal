@@ -1,0 +1,46 @@
+<div class="lg:col-span-2 bg-panel border border-borderline rounded-2xl shadow-lg overflow-hidden flex flex-col w-full">
+    <div class="p-4 sm:p-6 border-b border-borderline bg-hover/30 shrink-0 flex justify-between items-center">
+        <h4 class="text-sm font-bold text-primary flex items-center gap-2">
+            <i class="fa-solid fa-bolt text-accent"></i> Son Gerçekleşen Aktiviteler
+        </h4>
+        <a href="{% url 'backoffice:chat_list' %}" class="text-[10px] font-bold text-accent hover:underline uppercase tracking-widest whitespace-nowrap ml-2">Tümünü Gör</a>
+    </div>
+    <div class="p-0 flex-1 overflow-x-auto custom-scrollbar w-full">
+        <table class="w-full min-w-max text-left border-collapse">
+            <thead class="bg-main border-b border-borderline">
+                <tr>
+                    <th class="p-4 text-[10px] font-bold uppercase tracking-widest text-muted whitespace-nowrap">Kullanıcı</th>
+                    <th class="p-4 text-[10px] font-bold uppercase tracking-widest text-muted whitespace-nowrap">Sohbet / Asistan</th>
+                    <th class="p-4 text-[10px] font-bold uppercase tracking-widest text-muted text-right whitespace-nowrap">Zaman</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-borderline">
+                {% for chat in recent_chats %}
+                <tr class="hover:bg-hover/50 transition-colors">
+                    <td class="p-4 whitespace-nowrap">
+                        <span class="font-bold text-sm text-primary flex items-center gap-3">
+                            <div class="w-8 h-8 rounded-xl bg-accent/10 text-accent flex items-center justify-center text-xs font-black shadow-inner border border-accent/20 flex-shrink-0">
+                                {{ chat.user.username|make_list|first|upper }}
+                            </div>
+                            <span class="truncate max-w-[120px]">{{ chat.user.username }}</span>
+                        </span>
+                    </td>
+                    <td class="p-4 whitespace-nowrap">
+                        <span class="text-sm font-bold text-primary block truncate max-w-[150px] sm:max-w-[200px] md:max-w-xs" title="{{ chat.title }}">{{ chat.title|truncatechars:45|default:"Yeni Sohbet" }}</span>
+                        <div class="text-[10px] text-muted font-medium mt-1 truncate">
+                            <i class="{{ chat.gem.icon|default:'fa-solid fa-robot' }} mr-1 text-accent opacity-70"></i>{{ chat.gem.name|default:"Genel Asistan" }}
+                        </div>
+                    </td>
+                    <td class="p-4 text-right whitespace-nowrap">
+                        <span class="bg-main px-2.5 py-1.5 rounded-lg border border-borderline text-[11px] font-bold text-muted whitespace-nowrap">
+                            {{ chat.created_at|timesince }} önce
+                        </span>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="3" class="p-12 text-center text-muted text-sm italic">Sistemde henüz bir aktivite gerçekleşmedi.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>

@@ -1,0 +1,96 @@
+<script>
+    // ==========================================
+    // DİNAMİK AJAX VE FORM İŞLEMLERİ
+    // ==========================================
+    async function submitAjaxForm(event, formElement) {
+        event.preventDefault(); 
+        
+        const submitBtn = formElement.querySelector('button[type="submit"]');
+        const originalBtnHtml = submitBtn.innerHTML;
+        
+        submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> İşleniyor...';
+        submitBtn.disabled = true;
+
+        const formData = new FormData(formElement);
+        
+        try {
+            const response = await fetch(formElement.action, {
+                method: formElement.method,
+                body: formData,
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            });
+
+            const data = await response.json();
+            
+            if (response.ok && data.status === 'success') {
+                const activeModal = formElement.closest('div[id$="Modal"]');
+                if (activeModal) activeModal.classList.add('hidden');
+                
+                sessionStorage.setItem('toastMessage', data.message);
+                sessionStorage.setItem('toastType', data.status);
+                sessionStorage.setItem('backofficeScrollPos', document.querySelector('.flex-1.overflow-y-auto.custom-scrollbar')?.scrollTop || 0);
+                
+                location.assign(data.redirect_url || location.href);
+            } else {
+                showToast(data.message || 'İşlem tamamlanamadı.', 'error');
+            }
+        } catch (error) {
+            console.error("AJAX Hatası:", error);
+            showToast("Sunucuyla iletişim kurulamadı.", "error");
+        } finally {
+            submitBtn.innerHTML = originalBtnHtml;
+            submitBtn.disabled = false;
+        }
+    }
+
+    async function executeAjaxAction(event, url, csrfToken, confirmMsg, buttonElement) {
+        event.preventDefault();
+        
+        if (confirmMsg) {
+            const isConfirmed = await showConfirmModal(confirmMsg);
+            if (!isConfirmed) return;
+        }
+
+        const originalBtnHtml = buttonElement.innerHTML;
+        buttonElement.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+        buttonElement.disabled = true;
+
+        try {
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': csrfToken,
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: JSON.stringify({})
+            });
+
+            const data = await response.json();
+            
+            if (data.status === 'success') {
+                if (data.reload) { location.reload(); return; }
+                const row = buttonElement.closest('tr') || buttonElement.closest('.row-item');
+                if (row && !data.pending) {
+                    row.style.transition = "all 0.3s ease";
+                    row.style.opacity = "0";
+                    row.style.transform = "translateX(20px)";
+                    setTimeout(() => row.remove(), 300);
+                }
+                if (!row && !data.pending) location.reload();
+                showToast(data.message, 'success');
+                buttonElement.innerHTML = originalBtnHtml;
+                buttonElement.disabled = false;
+            } else {
+                showToast(data.message, 'error');
+                buttonElement.innerHTML = originalBtnHtml;
+                buttonElement.disabled = false;
+            }
+        } catch (error) {
+            console.error("AJAX Hatası:", error);
+            buttonElement.innerHTML = originalBtnHtml;
+            buttonElement.disabled = false;
+            showToast("Sunucuyla iletişim kurulamadı.", "error");
+        }
+    }
+</script>

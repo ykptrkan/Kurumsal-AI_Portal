@@ -1,0 +1,201 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Yıldızlı Mesajlar - AI Portal{% endblock %}
+
+{% block content %}
+<div class="flex-1 overflow-y-auto p-4 sm:p-6 md:p-10 no-scrollbar relative bg-main w-full">
+    <div class="max-w-4xl mx-auto pb-20">
+        
+        <header class="mb-8 md:mb-10">
+            <h1 class="text-2xl md:text-3xl font-bold text-primary mb-3 flex items-center gap-3">
+                <div class="w-10 h-10 md:w-12 md:h-12 bg-yellow-500/10 rounded-xl flex items-center justify-center border border-yellow-500/20 shrink-0">
+                    <i class="fa-solid fa-star text-yellow-500 text-lg md:text-xl"></i>
+                </div>
+                Yıldızlı Mesajlar
+            </h1>
+            <p class="text-muted text-xs md:text-sm ml-1">Yıldızladığınız tüm mesajlar, ait oldukları sohbet oturumlarına göre klasörlenmiştir.</p>
+        </header>
+
+        <div class="space-y-4" id="starred-list">
+            {% regroup starred_messages by session as session_list %}
+
+            {% for session_group in session_list %}
+            <div class="bg-panel border border-borderline rounded-2xl overflow-hidden shadow-sm transition-all" id="session-container-{{ session_group.grouper.id }}">
+                
+                <button onclick="toggleSessionFolder('session-{{ session_group.grouper.id }}', this)" class="w-full flex items-center justify-between p-4 md:p-5 bg-hover/50 hover:bg-hover transition-colors text-left group">
+                    <div class="flex items-center gap-3 md:gap-4 min-w-0">
+                        <div class="w-10 h-10 rounded-xl bg-accent/10 text-accent flex items-center justify-center transition-transform group-[.is-open]:scale-110 shrink-0">
+                            <i class="fa-solid fa-folder icon-closed text-base md:text-lg"></i>
+                            <i class="fa-solid fa-folder-open icon-opened text-base md:text-lg hidden"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <h3 class="text-base md:text-lg font-bold text-primary truncate">{{ session_group.grouper.title }}</h3>
+                            <p class="text-[10px] md:text-xs text-muted mt-0.5 md:mt-1 flex items-center">
+                                <i class="fa-solid fa-star text-yellow-500 mr-1"></i> {{ session_group.list|length }} Yıldızlı Mesaj
+                            </p>
+                        </div>
+                    </div>
+                    <i class="fa-solid fa-chevron-down text-muted transition-transform duration-300 transform chevron-icon shrink-0 ml-2"></i>
+                </button>
+
+                <div id="session-{{ session_group.grouper.id }}" class="hidden border-t border-borderline divide-y divide-borderline/50 bg-main/30">
+                    {% for msg in session_group.list %}
+                    <div class="p-3 md:p-4 hover:bg-hover/30 transition-colors" id="star-card-{{ msg.id }}">
+                        
+                        <div class="cursor-pointer group flex items-start gap-3 md:gap-4" onclick="toggleMessageDetail('msg-detail-{{ msg.id }}', this)">
+                            <div class="w-8 h-8 flex-shrink-0 mt-1 rounded-lg {% if msg.sender == 'user' %}bg-blue-500{% else %}bg-accent{% endif %} flex items-center justify-center text-onAccent shadow-md">
+                                <i class="{% if msg.sender == 'user' %}fa-solid fa-user text-xs{% else %}{{ msg.session.gem.icon|default:'fa-solid fa-robot' }} text-xs{% endif %}"></i>
+                            </div>
+                            
+                            <div class="flex-1 min-w-0">
+                                <div class="flex items-center justify-between mb-1">
+                                    <span class="text-xs font-bold {% if msg.sender == 'user' %}text-blue-400{% else %}text-accent{% endif %} truncate pr-2">
+                                        {% if msg.sender == 'user' %}Siz{% else %}{{ msg.session.gem.name|default:"Asistan" }}{% endif %}
+                                    </span>
+                                    <span class="text-[9px] md:text-[10px] text-muted shrink-0">{{ msg.created_at|date:"H:i" }}</span>
+                                </div>
+                                <p class="text-xs md:text-sm text-primary line-clamp-2 leading-relaxed opacity-80 group-hover:opacity-100 transition-opacity">
+                                    {{ msg.content|striptags|truncatechars:150 }}
+                                </p>
+                            </div>
+                            
+                            <div class="flex-shrink-0 text-muted group-hover:text-accent transition-colors pt-2">
+                                <i class="fa-solid fa-expand text-xs expand-icon"></i>
+                            </div>
+                        </div>
+
+                        <div id="msg-detail-{{ msg.id }}" class="hidden mt-4 pt-4 border-t border-borderline/30 ml-2 sm:ml-11 animate-fade-in">
+                            <div class="text-primary text-[13px] md:text-[14px] leading-relaxed markdown-content prose prose-invert max-w-none break-words" data-raw="{{ msg.content|escape }}">
+                            </div>
+
+                            <div class="mt-5 flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2">
+                                <button onclick="removeStar('{{ msg.id }}')" class="text-xs bg-panel border border-borderline text-yellow-500 hover:bg-red-500/10 hover:text-red-500 hover:border-red-500/30 px-3 py-2.5 sm:py-2 rounded-lg transition-all flex items-center justify-center sm:justify-start gap-2 font-medium w-full sm:w-auto">
+                                    <i class="fa-solid fa-star-slash"></i> Yıldızı Kaldır
+                                </button>
+                                <a href="{% url 'chats:chat_room_with_id' msg.session.user.username msg.session.session_number %}" class="text-xs bg-accent hover:bg-accentHover text-onAccent px-4 py-2.5 sm:py-2 rounded-lg transition-all flex items-center justify-center sm:justify-start gap-2 font-medium shadow-md shadow-accent/20 w-full sm:w-auto">
+                                    Sohbete Git <i class="fa-solid fa-arrow-right"></i>
+                                </a>
+                            </div>
+                        </div>
+                        
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            
+            {% empty %}
+            <div class="text-center py-16 md:py-20 px-4 bg-panel rounded-3xl border border-borderline border-dashed mx-2 md:mx-0">
+                <div class="w-20 h-20 md:w-24 md:h-24 bg-yellow-500/10 text-yellow-500 rounded-full flex items-center justify-center mx-auto mb-6 border border-yellow-500/20">
+                    <i class="fa-regular fa-star text-3xl md:text-4xl"></i>
+                </div>
+                <h3 class="text-xl md:text-2xl font-bold text-primary mb-2">Henüz yıldızlı mesajınız yok.</h3>
+                <p class="text-muted max-w-md mx-auto text-xs md:text-sm">Sohbetlerinizdeki önemli metinleri, kod bloklarını veya asistan cevaplarını yıldızlayarak kendi kütüphanenizi oluşturabilirsiniz.</p>
+                <a href="{% url 'chats:create_new_chat' %}" class="inline-flex items-center justify-center gap-2 mt-8 bg-accent hover:bg-accentHover text-onAccent px-6 py-3 rounded-xl transition-all font-medium shadow-lg shadow-accent/20 text-sm md:text-base w-full sm:w-auto">
+                    <i class="fa-solid fa-plus"></i> Yeni Sohbet Başlat
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<script src="{% static 'vendor/dompurify/purify.min.js' %}"></script>
+<script src="{% static 'vendor/marked/marked.min.js' %}"></script>
+<link rel="stylesheet" href="{% static 'vendor/highlight/github-dark.css' %}">
+<script src="{% static 'vendor/highlight/highlight.min.js' %}"></script>
+
+<style>
+    .markdown-content pre { background: #0d0d0d !important; padding: 1rem; border-radius: 10px; margin: 0.5rem 0; border: 1px solid var(--border-line); overflow-x: auto; }
+    .markdown-content p { margin-bottom: 0.5rem; line-height: 1.6; }
+    .markdown-content code { background: rgba(150, 150, 150, 0.1); padding: 0.2rem 0.4rem; border-radius: 4px; font-family: monospace; color: var(--accent); }
+    .markdown-content table { width: 100%; border-collapse: collapse; margin: 0.5rem 0; font-size: 0.9rem; }
+    .markdown-content th, .markdown-content td { border: 1px solid var(--border-line); padding: 8px 12px; text-align: left; }
+    .markdown-content th { background: rgba(255,255,255,0.05); }
+    .line-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+</style>
+
+<script>
+    function toggleSessionFolder(folderId, btn) {
+        const folder = document.getElementById(folderId);
+        const isHidden = folder.classList.contains('hidden');
+        
+        const chevron = btn.querySelector('.chevron-icon');
+        const iconClosed = btn.querySelector('.icon-closed');
+        const iconOpened = btn.querySelector('.icon-opened');
+
+        if (isHidden) {
+            folder.classList.remove('hidden');
+            chevron.classList.add('rotate-180');
+            iconClosed.classList.add('hidden');
+            iconOpened.classList.remove('hidden');
+            btn.classList.add('is-open'); 
+        } else {
+            folder.classList.add('hidden');
+            chevron.classList.remove('rotate-180');
+            iconClosed.classList.remove('hidden');
+            iconOpened.classList.add('hidden');
+            btn.classList.remove('is-open');
+        }
+    }
+
+    function toggleMessageDetail(detailId, btn) {
+        const detail = document.getElementById(detailId);
+        const expandIcon = btn.querySelector('.expand-icon');
+        const isHidden = detail.classList.contains('hidden');
+        
+        if (isHidden) {
+            detail.classList.remove('hidden');
+            expandIcon.classList.remove('fa-expand');
+            expandIcon.classList.add('fa-compress');
+            btn.classList.add('opacity-100');
+        } else {
+            detail.classList.add('hidden');
+            expandIcon.classList.remove('fa-compress');
+            expandIcon.classList.add('fa-expand');
+            btn.classList.remove('opacity-100');
+        }
+    }
+
+    document.addEventListener("DOMContentLoaded", function() {
+        marked.setOptions({ breaks: true, gfm: true });
+        document.querySelectorAll('.markdown-content').forEach(el => {
+            const rawText = el.getAttribute('data-raw');
+            if (rawText) { el.innerHTML = DOMPurify.sanitize(marked.parse(rawText)); }
+        });
+        if (typeof hljs !== 'undefined') hljs.highlightAll();
+    });
+
+    async function removeStar(messageId) {
+        if(!confirm("Bu mesajı yıldızlılardan çıkarmak istediğinize emin misiniz?")) return;
+        
+        try {
+            const response = await fetch(`/chat/toggle-star/${messageId}/`, {
+                method: 'POST',
+                headers: { 'X-CSRFToken': '{{ csrf_token }}' }
+            });
+            const data = await response.json();
+            
+            if (data.status === 'success') {
+                const card = document.getElementById(`star-card-${messageId}`);
+                const folder = card.closest('div[id^="session-container-"]');
+                
+                card.style.transform = 'scale(0.95)';
+                card.style.opacity = '0';
+                
+                setTimeout(() => {
+                    card.remove();
+                    const remainingMessages = folder.querySelectorAll('div[id^="star-card-"]');
+                    if(remainingMessages.length === 0) { folder.remove(); }
+                    
+                    if (document.querySelectorAll('div[id^="session-container-"]').length === 0) {
+                        location.reload();
+                    }
+                }, 300);
+                
+                if(typeof showToast === 'function') showToast("Mesaj arşivden çıkarıldı.");
+            }
+        } catch (error) { console.error("Hata:", error); }
+    }
+</script>
+{% endblock %}

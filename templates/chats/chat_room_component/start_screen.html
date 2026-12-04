@@ -1,0 +1,72 @@
+<div id="drop-zone-start" class="flex-1 overflow-y-auto flex flex-col w-full relative transition-colors duration-200 custom-scrollbar">
+    
+    <div id="drop-overlay-start" class="hidden absolute inset-0 bg-accent/10 border-4 border-dashed border-accent z-50 flex items-center justify-center pointer-events-none m-4 rounded-2xl">
+        <div class="text-center">
+            <i class="fa-solid fa-cloud-arrow-up text-6xl text-accent mb-4"></i>
+            <p class="text-xl font-bold text-accent">Dosyayı buraya bırakın</p>
+        </div>
+    </div>
+
+    <div class="assistant-picker">
+        <label for="start-assistant">Asistan</label>
+        <select id="start-assistant">
+            <option value="">Son kullanılan asistan</option>
+            {% for gem in all_gems %}<option value="{{ gem.pk }}">{{ gem.name }} · {{ gem.model_name }}</option>{% endfor %}
+        </select>
+    </div>
+    <div class="flex-1 flex flex-col items-center justify-center px-4 py-8 max-w-4xl mx-auto w-full">
+        <div class="w-14 h-14 md:w-20 md:h-20 bg-panel border border-borderline rounded-2xl flex items-center justify-center mb-6 shadow-xl shrink-0">
+            <i class="fa-solid fa-layer-group text-accent text-3xl" aria-hidden="true"></i>
+        </div>
+        <h2 class="text-xl md:text-4xl font-bold text-primary mb-3 text-center tracking-tight break-words">Ne üzerinde çalışıyoruz?</h2>
+        <p class="text-xs md:text-base text-muted mb-6 text-center max-w-md break-words">Bir soru sorun veya yanıtı belgelerinizde arayın.</p>
+    </div>
+</div>
+
+<div class="shrink-0 w-full bg-main/90 backdrop-blur-xl px-2 md:px-4 pt-2 pb-4 sm:pb-8 z-20 pointer-events-none" style="padding-bottom: calc(1rem + env(safe-area-inset-bottom));">
+    <div class="max-w-4xl mx-auto relative flex flex-col items-center pointer-events-auto">
+        
+        <div id="start-file-preview-container" class="hidden w-full text-left pl-4 md:pl-14 mb-3">
+            <div class="inline-flex items-center gap-2 bg-panel border border-borderline rounded-lg px-3 py-1.5 shadow-md max-w-[80%]">
+                <div id="start-preview-icon-wrapper" class="w-6 h-6 flex items-center justify-center overflow-hidden shrink-0">
+                    <i class="fa-solid fa-file-lines text-accent text-sm"></i>
+                </div>
+                <span id="start-file-preview-name" class="text-xs text-primary max-w-[150px] truncate">dosya.pdf</span>
+                <button type="button" onclick="removeStartFile()" class="text-muted hover:text-red-400 ml-1 p-1 shrink-0">
+                    <i class="fa-solid fa-xmark text-xs"></i>
+                </button>
+            </div>
+        </div>
+
+        <div id="start-chat-form" class="w-full relative flex items-end bg-panel rounded-[20px] md:rounded-[24px] border border-borderline shadow-xl overflow-hidden focus-within:border-accent/50 focus-within:ring-2 focus-within:ring-accent/20 p-1 md:p-1.5 transition-all bg-main">
+            <input type="file" id="start-file-input" class="hidden" accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.py,.js,.html,image/*">
+            
+            <div class="flex items-center shrink-0 mb-0.5">
+                <button id="start-attach-btn" type="button" class="p-1.5 md:p-3 text-muted hover:text-accent transition-colors" title="Bilgisayardan Yükle">
+                    <i class="fa-solid fa-plus text-base md:text-lg"></i>
+                </button>
+                {% if allow_speech %}<button id="start-mic-btn" type="button" class="p-1.5 md:p-3 text-muted hover:text-red-500 transition-colors" title="Sesle Yaz">
+                    <i class="fa-solid fa-microphone text-base md:text-lg"></i>
+                </button>{% endif %}
+                <button type="button" onclick="toggleLibrarySelectModal()" class="p-1.5 md:p-3 text-muted hover:text-accent transition-colors" title="Kitaplıktan Seç">
+                    <i class="fa-solid fa-book-bookmark text-base md:text-lg"></i>
+                </button>
+                <button type="button" onclick="openPromptModal('start-message')" class="p-1.5 md:p-3 text-muted hover:text-accent transition-colors" title="Hazır Şablonlar">
+                    <i class="fa-solid fa-wand-magic-sparkles text-base md:text-lg"></i>
+                </button>
+            </div>
+            
+            <textarea aria-label="Yeni sohbet mesajı" id="start-message" rows="1" placeholder="Asistana bir mesaj yazın..."
+                      class="w-full bg-transparent text-primary px-2 py-3 focus:outline-none resize-none block text-sm md:text-base max-h-32 md:max-h-60 overflow-y-auto custom-scrollbar leading-snug"></textarea>
+            
+            <button aria-label="Mesajı gönder" id="start-send-btn" onclick="handleStartScreenSubmit()" class="p-2 bg-accent hover:bg-accentHover rounded-full text-onAccent transition-all flex items-center justify-center w-9 h-9 md:w-11 md:h-11 flex-shrink-0 shadow-lg active:scale-90 disabled:opacity-50 mb-1 mr-1">
+                <i class="fa-solid fa-arrow-up text-base"></i>
+            </button>
+        </div>
+        
+        <div class="mt-4 flex flex-wrap justify-center gap-2 w-full px-2 overflow-hidden">
+            <button onclick="triggerSuggestion('Son yüklenen belgelerin bir özetini çıkarır mısın?')" class="px-3 py-1.5 md:px-4 md:py-2 bg-panel border border-borderline rounded-full text-[10px] md:text-xs font-medium text-muted hover:text-primary hover:border-accent transition-all truncate max-w-full">Belge özetle</button>
+            <button onclick="triggerSuggestion('Şu anki projemiz için profesyonel bir e-posta taslağı yazar mısın?')" class="px-3 py-1.5 md:px-4 md:py-2 bg-panel border border-borderline rounded-full text-[10px] md:text-xs font-medium text-muted hover:text-primary hover:border-accent transition-all truncate max-w-full">E-posta taslağı hazırla</button>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,157 @@
+{% extends 'backoffice/base.html' %}
+
+{% block header_title %}Departman Yönetimi{% endblock %}
+
+{% block content %}
+<div class="flex justify-between items-center mb-6">
+    <div class="relative w-72">
+        <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-muted"></i>
+        <input type="text" id="searchInput" onkeyup="filterTable()" placeholder="Departman ara..." class="w-full bg-panel border border-borderline rounded-xl pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:border-accent transition-colors text-primary shadow-sm">
+    </div>
+    <button onclick="openModal('add')" class="bg-accent hover:bg-accentHover text-onAccent px-5 py-2.5 rounded-xl text-sm font-bold shadow-lg transition-transform active:scale-95 flex items-center gap-2">
+        <i class="fa-solid fa-plus"></i> Yeni Ekle
+    </button>
+</div>
+
+<div class="bg-panel border border-borderline rounded-2xl overflow-x-auto custom-scrollbar shadow-sm w-full">
+    <table class="w-full min-w-max text-left" id="dataTable">
+        <thead class="bg-hover border-b border-borderline">
+            <tr>
+                <th class="p-4 text-xs font-bold uppercase text-muted whitespace-nowrap">Departman Adı</th>
+                <th class="p-4 text-xs font-bold uppercase text-muted whitespace-nowrap">Açıklama</th>
+                <th class="p-4 text-xs font-bold uppercase text-muted text-right whitespace-nowrap">İşlem</th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-borderline">
+            {% for d in departments %}
+            <tr class="hover:bg-hover/50 transition-colors row-item">
+                <td class="p-4">
+                    <div class="font-bold text-primary flex items-center gap-2 search-target">
+                        <i class="fa-solid fa-building text-muted text-xs"></i> {{ d.name }}
+                    </div>
+                </td>
+                <td class="p-4 text-sm text-muted max-w-md">{{ d.description|truncatechars:60 }}</td>
+                <td class="p-4 text-right flex justify-end gap-4">
+                    <button onclick="openModal('edit', '{{ d.id }}', '{{ d.name|escapejs }}', '{{ d.description|escapejs }}')" class="text-accent hover:text-accentHover text-sm font-bold flex items-center gap-1 transition-colors">
+                        <i class="fa-solid fa-pen"></i> Düzenle
+                    </button>
+                    
+                    <button onclick="executeAjaxAction(event, '{% url 'backoffice:department_delete' d.id %}', '{{ csrf_token }}', '{% if request.user.role == 'admin' %}Bu departmanı kalıcı olarak silmek istediğinize emin misiniz?{% else %}Bu departmanın SİLİNMESİ için Admin onayına talep göndermek istediğinize emin misiniz?{% endif %}', this)" class="text-red-500 hover:text-red-400 text-sm font-bold flex items-center gap-1 transition-colors">
+                        {% if request.user.role == 'admin' %}
+                            <i class="fa-solid fa-trash-can"></i> Sil
+                        {% else %}
+                            <i class="fa-solid fa-paper-plane"></i> Sil (Onay)
+                        {% endif %}
+                    </button>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="3" class="p-8 text-center text-muted">
+                    <i class="fa-solid fa-folder-open text-3xl mb-2 opacity-50"></i>
+                    <p class="text-sm">Kayıtlı departman bulunamadı.</p>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div id="deptModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 transition-opacity">
+    <div class="bg-panel border border-borderline w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden animate-fade-in">
+        
+        <div class="px-6 py-4 border-b border-borderline flex justify-between items-center bg-hover">
+            <h3 id="modalTitle" class="font-bold text-lg text-primary flex items-center gap-2">
+                <i class="fa-solid fa-building text-accent"></i> <span>Departman Ekle</span>
+            </h3>
+            <button onclick="closeModal()" class="text-muted hover:text-red-500 transition-colors">
+                <i class="fa-solid fa-xmark text-xl"></i>
+            </button>
+        </div>
+
+        <form id="deptForm" method="POST" action="{% url 'backoffice:department_add' %}" class="p-6" onsubmit="submitAjaxForm(event, this)">
+            {% csrf_token %}
+            <div class="space-y-5">
+                <div>
+                    <label class="block text-xs font-bold text-muted uppercase tracking-widest mb-1.5">Departman Adı</label>
+                    <input type="text" id="deptName" name="name" required class="w-full bg-main border border-borderline rounded-xl px-4 py-3 text-sm text-primary focus:outline-none focus:ring-2 focus:ring-accent/50 transition-all">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-muted uppercase tracking-widest mb-1.5">Açıklama / Detay</label>
+                    <textarea id="deptDesc" name="description" rows="3" class="w-full bg-main border border-borderline rounded-xl px-4 py-3 text-sm text-primary focus:outline-none focus:ring-2 focus:ring-accent/50 transition-all resize-none"></textarea>
+                </div>
+            </div>
+
+            <div class="mt-8 flex justify-end gap-3">
+                <button type="button" onclick="closeModal()" class="px-5 py-2.5 rounded-xl font-bold text-sm bg-hover text-muted hover:text-primary transition-colors">İptal</button>
+                <button type="submit" id="submitBtn" class="px-5 py-2.5 rounded-xl font-bold text-sm bg-accent hover:bg-accentHover text-onAccent shadow-lg shadow-accent/20 transition-all active:scale-95 flex items-center gap-2">
+                    Kaydet
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const modal = document.getElementById('deptModal');
+    const form = document.getElementById('deptForm');
+    const title = document.getElementById('modalTitle').querySelector('span');
+    const btn = document.getElementById('submitBtn');
+    
+    const inputName = document.getElementById('deptName');
+    const inputDesc = document.getElementById('deptDesc');
+
+    const isAdmin = {% if request.user.role == 'admin' %}true{% else %}false{% endif %};
+
+    function openModal(mode, id='', name='', desc='') {
+        modal.classList.remove('hidden');
+        
+        if (mode === 'add') {
+            title.innerText = 'Yeni Departman Ekle';
+            btn.innerHTML = isAdmin ? '<i class="fa-solid fa-plus"></i> Ekle' : '<i class="fa-solid fa-paper-plane"></i> Onaya Gönder';
+            
+            form.action = "{% url 'backoffice:department_add' %}";
+            inputName.value = '';
+            inputDesc.value = '';
+        } else {
+            title.innerText = 'Departmanı Düzenle';
+            btn.innerHTML = isAdmin ? '<i class="fa-solid fa-floppy-disk"></i> Güncelle' : '<i class="fa-solid fa-paper-plane"></i> Onaya Gönder';
+            
+            form.action = "{% url 'backoffice:department_edit' 0 %}".replace('0', id);
+            inputName.value = name;
+            inputDesc.value = desc;
+        }
+    }
+
+    function closeModal() {
+        modal.classList.add('hidden');
+    }
+
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape' && !modal.classList.contains('hidden')) {
+            closeModal();
+        }
+    });
+
+    function filterTable() {
+        const query = document.getElementById('searchInput').value.toLowerCase();
+        const rows = document.querySelectorAll('.row-item');
+        
+        rows.forEach(row => {
+            const text = row.querySelector('.search-target').innerText.toLowerCase();
+            if(text.includes(query)) {
+                row.style.display = '';
+            } else {
+                row.style.display = 'none';
+            }
+        });
+    }
+</script>
+<style>
+    @keyframes fadeIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+    .animate-fade-in { animation: fadeIn 0.2s ease-out forwards; }
+</style>
+{% endblock %}

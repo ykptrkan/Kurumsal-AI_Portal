@@ -1,0 +1,18 @@
+@import "tailwindcss";
+
+/* HTML dosyalarını bulması için proje ana dizinini işaret ediyoruz */
+@source "../../templates";
+@source "../../static";
+
+/* Kendi temalarına uygun renk sınıflarımız (bg-main, text-accent vb.) */
+@theme {
+  --color-main: var(--bg-main);
+  --color-panel: var(--bg-panel);
+  --color-hover: var(--bg-hover);
+  --color-borderline: var(--border-line);
+  --color-primary: var(--text-primary);
+  --color-muted: var(--text-muted);
+  --color-accent: var(--accent);
+  --color-accentHover: var(--accent-hover);
+  --color-onAccent: var(--text-on-accent);
+}

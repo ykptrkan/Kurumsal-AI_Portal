@@ -1,0 +1,32 @@
+<script>
+    // Sistem Geneli Grafik Değişkenleri
+    const chartColors = {
+        accent: '#38bdf8',
+        emerald: '#10b981',
+        amber: '#f59e0b',
+        purple: '#8b5cf6',
+        rose: '#f43f5e',
+        slate: '#64748b',
+        grid: 'rgba(148, 163, 184, 0.08)',
+        text: '#94a3b8'
+    };
+    
+    const isMobileChart = window.innerWidth < 768;
+    
+    const formatUSD = (value) => {
+        return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 4 }).format(value);
+    };
+
+    document.addEventListener("DOMContentLoaded", function() {
+        Chart.defaults.color = chartColors.text;
+        Chart.defaults.font.family = "'Inter', sans-serif";
+        Chart.defaults.font.weight = '600';
+    });
+</script>
+
+<style>
+    canvas { transition: all 0.3s ease; }
+    .custom-scrollbar::-webkit-scrollbar { height: 6px; }
+    @keyframes fade-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .animate-fade-in { animation: fade-in 0.4s ease-out forwards; }
+</style>

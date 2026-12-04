@@ -1,0 +1,80 @@
+<script>
+    // ==========================================
+    // TOPLU SİLME MOTORU (BULK DELETE)
+    // ==========================================
+    function toggleSelectAll(masterCheckbox, tableId) {
+        const table = document.getElementById(tableId);
+        const checkboxes = table.querySelectorAll('.qa-checkbox');
+        checkboxes.forEach(cb => {
+            cb.checked = masterCheckbox.checked;
+        });
+        updateBulkDeleteBtn();
+    }
+
+    function updateBulkDeleteBtn() {
+        const selectedCount = document.querySelectorAll('.qa-checkbox:checked').length;
+        const bulkBtn = document.getElementById('bulkDeleteBtn');
+        const countSpan = document.getElementById('bulkDeleteCount');
+
+        if (selectedCount > 0) {
+            countSpan.innerText = selectedCount;
+            bulkBtn.classList.remove('hidden');
+            bulkBtn.classList.add('flex');
+        } else {
+            bulkBtn.classList.add('hidden');
+            bulkBtn.classList.remove('flex');
+        }
+    }
+
+    async function executeBulkDelete() {
+        const selectedCheckboxes = document.querySelectorAll('.qa-checkbox:checked');
+        const selectedIds = Array.from(selectedCheckboxes).map(cb => cb.value);
+
+        if (selectedIds.length === 0) return;
+
+        const confirmMsg = isAdmin 
+            ? `Seçilen ${selectedIds.length} adet soru-cevap çiftini KALICI OLARAK silmek istediğinize emin misiniz?`
+            : `Seçilen ${selectedIds.length} adet verinin silinmesi için Admin onayına talep göndermek istediğinize emin misiniz?`;
+
+        const isConfirmed = await showConfirmModal(confirmMsg);
+        if (!isConfirmed) return;
+
+        const bulkBtn = document.getElementById('bulkDeleteBtn');
+        const originalBtnHtml = bulkBtn.innerHTML;
+        bulkBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> İşleniyor...';
+        bulkBtn.disabled = true;
+
+        try {
+            const response = await fetch('{% url "backoffice:qa_bulk_delete" %}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': '{{ csrf_token }}',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: JSON.stringify({ ids: selectedIds })
+            });
+
+            const data = await response.json();
+
+            if (data.status === 'success') {
+                sessionStorage.setItem('toastMessage', data.message);
+                sessionStorage.setItem('toastType', 'success');
+                
+                const scrollArea = document.querySelector('.flex-1.overflow-y-auto.custom-scrollbar');
+                if(scrollArea) sessionStorage.setItem('backofficeScrollPos', scrollArea.scrollTop);
+                
+                location.reload();
+            } else {
+                showToast(data.message, 'error');
+                bulkBtn.innerHTML = originalBtnHtml;
+                bulkBtn.disabled = false;
+            }
+        } catch (error) {
+            console.error("Toplu silme hatası:", error);
+            showToast("Sunucuyla iletişim kurulamadı.", 'error');
+            bulkBtn.innerHTML = originalBtnHtml;
+            bulkBtn.disabled = false;
+        }
+    }
+</script>

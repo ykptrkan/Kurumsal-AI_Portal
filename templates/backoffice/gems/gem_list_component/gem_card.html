@@ -1,0 +1,134 @@
+<div class="bg-panel border border-borderline rounded-2xl p-6 shadow-sm hover:border-accent transition-all flex flex-col h-full relative group row-item 
+    {% if gem.is_global_agent %}border-blue-500/50 shadow-blue-500/10
+    {% elif gem.is_specific_agent %}border-purple-500/50 shadow-purple-500/10{% endif %}">
+    
+    <div class="gem-card-actions">
+        <button 
+            data-id="{{ gem.id }}" 
+            data-name="{{ gem.name }}" 
+            data-desc="{{ gem.description|default:'' }}"
+            data-prompt="{{ gem.system_prompt }}" 
+            data-provider="{{ gem.api_provider }}" 
+            data-model="{{ gem.model_name }}"
+            data-inprice="{{ gem.input_price|stringformat:'f'|default:'0' }}" 
+            data-outprice="{{ gem.output_price|stringformat:'f'|default:'0' }}"
+            data-icon="{{ gem.icon }}" 
+            data-global="{% if gem.is_global_agent %}true{% else %}false{% endif %}"
+            data-specific="{% if gem.is_specific_agent %}true{% else %}false{% endif %}"
+            data-specific-agents="{% for sa in gem.specific_agents.all %}{{ sa.id }},{% endfor %}"
+            data-depts="{% for d in gem.departments.all %}{{ d.id }},{% endfor %}"
+            data-allowed="{% for u in gem.allowed_users.all %}{{ u.id }},{% endfor %}"
+            data-blocked="{% for u in gem.blocked_users.all %}{{ u.id }},{% endfor %}"
+            onclick="openGemModal(this, 'edit')" 
+            class="w-8 h-8 rounded-lg bg-hover text-primary hover:text-accent flex items-center justify-center transition-colors shadow-sm border border-borderline lg:border-transparent" title="Düzenle">
+            <i class="fa-solid fa-pen text-sm"></i>
+        </button>
+        <button onclick="executeAjaxAction(event, '{% url 'backoffice:gem_delete' gem.id %}', '{{ csrf_token }}', '{% if request.user.role == 'admin' %}Bu asistanı kalıcı olarak silmek istediğinize emin misiniz?{% else %}Bu asistanın SİLİNMESİ için Admin onayına talep göndermek istediğinize emin misiniz?{% endif %}', this)" class="w-8 h-8 rounded-lg bg-hover text-red-500/70 hover:text-red-500 hover:bg-red-500/10 flex items-center justify-center transition-colors shadow-sm border border-borderline lg:border-transparent" title="Sil">
+            <i class="fa-solid fa-trash-can text-sm"></i>
+        </button>
+    </div>
+
+    <div class="flex items-start gap-4 mb-4">
+        <div class="w-14 h-14 rounded-xl 
+            {% if gem.is_global_agent %}bg-blue-500/10 border-blue-500/30
+            {% elif gem.is_specific_agent %}bg-purple-500/10 border-purple-500/30
+            {% else %}bg-main border-borderline{% endif %} border flex items-center justify-center shrink-0 shadow-inner relative">
+            
+            <i class="{{ gem.icon|default:'fa-solid fa-robot' }} text-2xl 
+                {% if gem.is_global_agent %}text-blue-500
+                {% elif gem.is_specific_agent %}text-purple-500
+                {% else %}text-accent{% endif %}"></i>
+                
+            {% if gem.is_global_agent %}
+                <div class="absolute -top-1.5 -right-1.5 w-5 h-5 bg-blue-500 rounded-full flex items-center justify-center shadow-lg" title="Global Genel Kurum Ajanı">
+                    <i class="fa-solid fa-earth-americas text-white text-[9px]"></i>
+                </div>
+            {% elif gem.is_specific_agent %}
+                <div class="absolute -top-1.5 -right-1.5 w-5 h-5 bg-purple-500 rounded-full flex items-center justify-center shadow-lg" title="Spesifik Mikro Uzmanlık Ajanı">
+                    <i class="fa-solid fa-shield-halved text-white text-[9px]"></i>
+                </div>
+            {% endif %}
+        </div>
+        <div class="gem-card-heading">
+            <h3 class="font-extrabold text-lg text-primary search-target">{{ gem.name }}</h3>
+            <p class="text-xs font-bold text-muted uppercase tracking-widest mt-1">
+                {{ gem.api_provider }} &bull; {{ gem.model_name }}
+                {% if gem.is_global_agent %}
+                    <span class="text-[9px] text-blue-400 normal-case bg-blue-500/10 px-1.5 py-0.5 rounded ml-1 font-bold tracking-normal">Global</span>
+                {% elif gem.is_specific_agent %}
+                    <span class="text-[9px] text-purple-400 normal-case bg-purple-500/10 px-1.5 py-0.5 rounded ml-1 font-bold tracking-normal">Mikro Uzmanlık</span>
+                {% endif %}
+            </p>
+        </div>
+    </div>
+
+    <p class="text-sm text-muted mb-4 line-clamp-2 flex-1">{{ gem.description|default:"Bu asistan için henüz açıklama eklenmedi." }}</p>
+
+    <div class="space-y-2 mb-4 bg-main rounded-xl p-3 border border-borderline overflow-hidden">
+        
+        {% if gem.specific_agents.exists %}
+        <div class="flex items-start gap-2 text-xs border-b border-borderline/50 pb-2 mb-2">
+            <i class="fa-solid fa-network-wired text-purple-400 w-4 text-center shrink-0 mt-0.5"></i>
+            <div class="min-w-0 flex-1">
+                <p class="text-[9px] font-bold text-muted uppercase tracking-wider mb-1">Bağlı Miras Havuzları:</p>
+                <div class="flex flex-wrap gap-1">
+                    {% for sa in gem.specific_agents.all %}
+                        <span class="bg-purple-500/10 text-purple-400 text-[10px] px-1.5 py-0.5 rounded border border-purple-500/20 truncate max-w-[140px] font-medium" title="{{ sa.name }}">{{ sa.name }}</span>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="flex items-center gap-2 text-xs">
+            <i class="fa-solid fa-building text-muted w-4 text-center shrink-0"></i>
+            <span class="text-primary truncate">
+                {% if gem.departments.all %}{% for d in gem.departments.all %}{{ d.name }}{% if not forloop.last %}, {% endif %}{% endfor %}{% else %}<span class="text-muted italic">Tüm Departmanlar</span>{% endif %}
+            </span>
+        </div>
+        <div class="flex items-center gap-2 text-xs">
+            <i class="fa-solid fa-user-check text-green-500 w-4 text-center shrink-0"></i>
+            <span class="text-primary truncate">
+                {% if gem.allowed_users.all %}{% for u in gem.allowed_users.all %}{{ u.username }}{% if not forloop.last %}, {% endif %}{% endfor %}{% else %}<span class="text-muted italic">Ekstra kısıtlama yok</span>{% endif %}
+            </span>
+        </div>
+        <div class="flex items-center gap-2 text-xs">
+            <i class="fa-solid fa-user-slash text-red-500 w-4 text-center shrink-0"></i>
+            <span class="text-primary truncate">
+                {% if gem.blocked_users.all %}{% for u in gem.blocked_users.all %}{{ u.username }}{% if not forloop.last %}, {% endif %}{% endfor %}{% else %}<span class="text-muted italic">Engellenen yok</span>{% endif %}
+            </span>
+        </div>
+    </div>
+    
+    <div class="mt-2 border-t border-borderline pt-4">
+        <h4 class="text-xs font-bold uppercase tracking-widest text-muted mb-3 flex items-center gap-2"><i class="fa-solid fa-book text-accent"></i> Asistanın Öğrendiği Belgeler</h4>
+        {% if gem.documents.exists %}
+            <div class="space-y-2">
+                {% for doc in gem.documents.all %}
+                    <div class="flex items-center justify-between bg-main p-2 rounded-lg border border-borderline row-item">
+                        <div class="flex items-center gap-2 min-w-0 pr-2">
+                            {% if doc.file_type == 'pdf' %}<i class="fa-solid fa-file-pdf text-red-400 shrink-0"></i>
+                            {% elif doc.file_type in 'xls,xlsx,csv' %}<i class="fa-solid fa-file-excel text-green-500 shrink-0"></i>
+                            {% elif doc.file_type in 'ppt,pptx' %}<i class="fa-solid fa-file-powerpoint text-orange-500 shrink-0"></i>
+                            {% elif doc.file_type in 'doc,docx' %}<i class="fa-solid fa-file-word text-blue-500 shrink-0"></i>
+                            {% elif doc.file_type == 'json' %}<i class="fa-solid fa-file-code text-yellow-500 shrink-0"></i>
+                            {% else %}<i class="fa-solid fa-file-lines text-muted shrink-0"></i>{% endif %}
+                            <span class="text-xs text-primary truncate" title="{{ doc.original_filename }}">{{ doc.original_filename }}</span>
+                            
+                            {% if doc.is_processed %}<span class="bg-green-500/10 text-green-500 text-[10px] px-1.5 py-0.5 rounded font-bold shrink-0 hidden sm:inline-block">Hazır</span>
+                            {% else %}<span class="bg-yellow-500/10 text-yellow-500 text-[10px] px-1.5 py-0.5 rounded font-bold shrink-0 hidden sm:inline-block">İşleniyor</span>{% endif %}
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">
+                            {% if request.user.role == 'admin' or perms.rag.add_document %}
+                            <button onclick="startQAGeneration(event, '{% url 'backoffice:generate_dataset_view' doc.id %}', this)" class="text-accent hover:bg-accent/10 w-6 h-6 flex items-center justify-center rounded transition-colors" title="Belgeden Soru-Cevap Çıkar"><i class="fa-solid fa-wand-magic-sparkles text-xs"></i></button>
+                            <button onclick="executeAjaxAction(event, '{% url 'backoffice:document_delete' doc.id %}', '{{ csrf_token }}', 'Bu belgeyi asistanın hafızasından silmek istediğinize emin misiniz?', this)" class="text-red-500 hover:bg-red-500/10 w-6 h-6 flex items-center justify-center rounded transition-colors" title="Belgeyi Sil"><i class="fa-solid fa-xmark text-xs"></i></button>
+                            {% else %}<span class="text-[10px] text-muted italic" title="Belge yönetimi sadece yetkili kişiler tarafından yapılabilir.">Okunur</span>{% endif %}
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="text-xs text-muted italic">Bu asistana henüz belge yüklenmemiş.</p>
+        {% endif %}
+    </div>
+</div>

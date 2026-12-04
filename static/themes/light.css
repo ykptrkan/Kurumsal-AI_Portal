@@ -1,0 +1,13 @@
+:root {
+    --bg-main: #f3f4f6;
+    --bg-panel: #ffffff;
+    --bg-hover: #e5e7eb;
+    --border-line: #d1d5db;
+    --text-primary: #111827;
+    --text-muted: #6b7280;
+    --accent: #2563eb;
+    --accent-hover: #1d4ed8;
+    --header-bg: rgba(243, 244, 246, 0.85);
+    /* Açık temada mavi butonun içindeki yazı beyaz olmalı */
+    --text-on-accent: #ffffff;
+}

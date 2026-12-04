@@ -1,0 +1,45 @@
+<div class="bg-panel border border-borderline p-4 sm:p-6 rounded-2xl shadow-lg flex flex-col w-full">
+    <h4 class="text-sm font-bold text-primary mb-6 flex items-center gap-2 shrink-0">
+        <i class="fa-solid fa-chart-pie text-accent"></i> Maliyet Dağılımı (Departman)
+    </h4>
+    <div class="flex-1 w-full flex items-center justify-center min-h-[200px] sm:min-h-[250px] relative">
+        <canvas id="deptPieChart"></canvas>
+    </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    const pieCtx = document.getElementById('deptPieChart');
+    if (!pieCtx) return;
+
+    let deptLabels = []; let deptCostData = [];
+    try { 
+        deptLabels = JSON.parse('{{ dept_labels|safe }}'); 
+        deptCostData = JSON.parse('{{ dept_cost_data|safe }}'); 
+    } catch(e) {}
+
+    if (deptCostData.length > 0) {
+        new Chart(pieCtx.getContext('2d'), {
+            type: 'doughnut',
+            data: {
+                labels: deptLabels,
+                datasets: [{
+                    data: deptCostData,
+                    backgroundColor: [chartColors.emerald, chartColors.accent, chartColors.purple, chartColors.amber, chartColors.rose, chartColors.slate],
+                    borderWidth: 4, borderColor: 'var(--bg-panel)', hoverOffset: 8
+                }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false, cutout: '75%',
+                plugins: {
+                    tooltip: { backgroundColor: 'rgba(15, 23, 42, 0.9)', padding: 10, cornerRadius: 8, callbacks: { label: function(context) { return ' ' + formatUSD(context.raw); } } },
+                    legend: { position: 'bottom', labels: { boxWidth: 10, usePointStyle: true, padding: 15, color: chartColors.text, font: {size: isMobileChart ? 10 : 11} } }
+                }
+            }
+        });
+    } else {
+        pieCtx.style.display = 'none';
+        pieCtx.parentElement.innerHTML = '<div class="text-center text-muted opacity-50"><i class="fa-solid fa-chart-pie text-4xl mb-2"></i><p class="text-sm">Henüz yeterli veri yok.</p></div>';
+    }
+});
+</script>

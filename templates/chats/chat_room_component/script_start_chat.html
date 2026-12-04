@@ -1,0 +1,49 @@
+<script>
+    function triggerSuggestion(t) { document.getElementById('start-message').value = t; handleStartScreenSubmit(); }
+    if(document.getElementById('start-attach-btn')) document.getElementById('start-attach-btn').addEventListener('click', () => document.getElementById('start-file-input').click());
+    if(document.getElementById('start-file-input')) document.getElementById('start-file-input').addEventListener('change', function() { if(this.files[0]) processFile(this.files[0], true); });
+
+    async function handleStartScreenSubmit() {
+        const m = document.getElementById('start-message').value.trim();
+        const btn = document.getElementById('start-send-btn');
+        if (btn.disabled || (!m && !startSelectedFile && !selectedLibraryFileId)) return;
+
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>'; btn.disabled = true;
+        const pending = {};
+        try {
+            if (m) pending.pending_msg = m;
+            if (selectedLibraryFileId) {
+                pending.pending_lib_id = selectedLibraryFileId;
+                pending.pending_lib_name = selectedLibraryFileName;
+            }
+            if (startSelectedFile) {
+                const reader = new FileReader();
+                pending.pending_file_data = await new Promise((resolve, reject) => {
+                    reader.onload = () => resolve(reader.result);
+                    reader.onerror = reject;
+                    reader.readAsDataURL(startSelectedFile);
+                });
+                pending.pending_file_name = startSelectedFile.name;
+                pending.pending_file_type = startSelectedFile.type;
+            }
+            for (const [key, value] of Object.entries(pending)) sessionStorage.setItem(key, value);
+            const url = new URL("{% url 'chats:create_new_chat' %}", window.location.origin);
+            url.searchParams.set('ajax', '1');
+            url.searchParams.set('gem', document.getElementById('start-assistant').value);
+            const response = await fetch(url);
+            const data = await response.json();
+            if (!response.ok || !data.url) throw new Error(data.message || 'Sohbet oluşturulamadı.');
+            window.location.assign(data.url);
+        } catch (error) {
+            for (const key of Object.keys(pending)) sessionStorage.removeItem(key);
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-arrow-up"></i>';
+            showToast(error.name === 'QuotaExceededError' ? 'Dosyayı Kitaplık üzerinden yükleyip seçin.' : error.message || 'Sohbet başlatılamadı.');
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        initFileEvents();
+        initSpeechToText('start-mic-btn', 'start-message');
+    });
+</script>

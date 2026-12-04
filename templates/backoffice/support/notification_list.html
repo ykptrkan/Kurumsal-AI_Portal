@@ -1,0 +1,288 @@
+{% extends 'backoffice/base.html' %}
+{% load static %}
+
+{% block title %}Bildirim Merkezi - Yönetim Paneli{% endblock %}
+{% block header_title %}Bildirim Merkezi{% endblock %}
+
+{% block content %}
+<div class="pb-20 animate-fade-in max-w-5xl mx-auto">
+    
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
+        <div>
+            <h2 class="text-2xl font-black text-primary flex items-center gap-3">
+                <i class="fa-solid fa-bell text-accent"></i> Tüm Bildirimler
+            </h2>
+            <p class="text-sm text-muted mt-1">Sistem uyarıları, onay talepleri ve güncellemeleri buradan takip edebilirsiniz.</p>
+        </div>
+        
+        <div class="flex flex-col sm:flex-row items-center gap-3 w-full md:w-auto">
+            <button onclick="markAllAsRead()" id="markAllBtn" class="w-full sm:w-auto justify-center bg-panel hover:bg-hover border border-borderline hover:border-green-500 hover:text-green-500 text-primary px-5 py-2.5 rounded-xl text-sm font-bold shadow-sm transition-all active:scale-95 flex items-center gap-2">
+                <i class="fa-solid fa-check-double"></i> Tümünü Okundu İşaretle
+            </button>
+
+            <button onclick="executeAjaxAction(event, '{% url 'backoffice:notification_delete_all' %}', '{{ csrf_token }}', 'Sadece OKUNMUŞ olan bildirimleri kalıcı olarak silmek istediğinize emin misiniz?', this)" 
+                    class="w-full sm:w-auto justify-center bg-red-500 hover:bg-red-600 text-white active:scale-95 px-5 py-2.5 rounded-xl text-sm font-bold transition-all shadow-sm flex items-center gap-2">
+                <i class="fa-solid fa-trash-can"></i> Okunanları Sil
+            </button>
+        </div>
+    </div>
+
+    <div class="flex overflow-x-auto custom-scrollbar border-b border-borderline mb-6 gap-2">
+        <button onclick="filterNotifs('all', this)" class="filter-tab active whitespace-nowrap flex-shrink-0 px-6 py-3 text-sm font-bold border-b-2 border-accent text-accent transition-colors">
+            Tümü
+        </button>
+        <button onclick="filterNotifs('unread', this)" class="filter-tab whitespace-nowrap flex-shrink-0 px-6 py-3 text-sm font-bold border-b-2 border-transparent text-muted hover:text-primary transition-colors flex items-center gap-2">
+            Okunmamış 
+            <span id="unreadBadgeCounter" class="bg-red-500 text-white text-[10px] px-2 py-0.5 rounded-full {% if unread_notif_count == 0 %}hidden{% endif %}">
+                {{ unread_notif_count|default:"0" }}
+            </span>
+        </button>
+        <button onclick="filterNotifs('read', this)" class="filter-tab whitespace-nowrap flex-shrink-0 px-6 py-3 text-sm font-bold border-b-2 border-transparent text-muted hover:text-primary transition-colors">
+            Okunanlar
+        </button>
+    </div>
+
+    <div class="space-y-3" id="notificationContainer">
+        {% for notif in notifications %}
+            <div id="notif-card-{{ notif.id }}" 
+                 class="notif-card transition-all duration-500 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between p-4 sm:p-5 group
+                        {% if not notif.is_read %} 
+                            unread-item bg-panel border-accent/30 shadow-md hover:border-accent/60 
+                        {% else %} 
+                            read-item bg-transparent border-borderline opacity-60 grayscale hover:grayscale-0 hover:opacity-100 hover:bg-hover 
+                        {% endif %}"
+                 data-status="{% if notif.is_read %}read{% else %}unread{% endif %}">
+                
+                <a href="{% url 'backoffice:notification_click' notif.id %}" class="flex items-start gap-4 flex-1 min-w-0 pr-4 cursor-pointer">
+                    <div class="icon-container w-12 h-12 rounded-xl flex items-center justify-center shrink-0 shadow-sm transition-transform group-hover:scale-105
+                                {% if not notif.is_read %}bg-main border border-borderline{% else %}bg-transparent{% endif %}">
+                        <i class="{{ notif.icon|default:'fa-solid fa-bell' }} text-xl {{ notif.icon_color|default:'text-accent' }}"></i>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center gap-3 mb-1">
+                            <h3 class="text-[15px] font-bold text-primary">{{ notif.title|safe }}</h3>
+                            <span id="badge-{{ notif.id }}" class="notif-badge bg-red-500 text-white text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full shadow-sm animate-pulse {% if notif.is_read %}hidden{% endif %}">YENİ</span>
+                        </div>
+                        <p class="text-sm text-muted line-clamp-2 leading-relaxed">{{ notif.message }}</p>
+                        <p class="text-[11px] text-muted/60 mt-2 font-bold uppercase tracking-widest"><i class="fa-regular fa-clock mr-1"></i> {{ notif.created_at|date:"d M Y, H:i" }}</p>
+                    </div>
+                </a>
+
+                <div class="mt-4 sm:mt-0 flex flex-wrap items-center gap-2 shrink-0 self-end sm:self-center">
+                    {% if not notif.is_read %}
+                    <button id="btn-{{ notif.id }}" onclick="markAsRead('{{ notif.id }}')" class="p-2 sm:px-4 sm:py-2 rounded-xl text-xs font-bold text-green-500 hover:bg-green-500 hover:text-white border border-green-500/30 transition-all shadow-sm">
+                        <span class="hidden sm:inline">Okundu İşaretle</span>
+                        <i class="fa-solid fa-check sm:hidden text-base"></i>
+                    </button>
+                    {% endif %}
+                    
+                    <a href="{% url 'backoffice:notification_click' notif.id %}" class="p-2 sm:px-4 sm:py-2 rounded-xl text-xs font-bold text-accent hover:bg-accent hover:text-onAccent border border-accent/30 transition-all shadow-sm" title="Detaya Git">
+                        <span class="hidden sm:inline">Detay</span>
+                        <i class="fa-solid fa-arrow-right sm:hidden"></i>
+                    </a>
+
+                    <button onclick="deleteNotification('{{ notif.id }}', this)" class="p-2 sm:px-4 sm:py-2 rounded-xl text-xs font-bold text-red-500 hover:bg-red-500 hover:text-white border border-red-500/30 transition-all shadow-sm lg:opacity-0 group-hover:opacity-100" title="Sil">
+                        <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                </div>
+            </div>
+        {% empty %}
+            <div class="p-10 text-center text-muted bg-panel border border-borderline rounded-2xl flex flex-col items-center shadow-sm">
+                <div class="w-20 h-20 bg-main rounded-full flex items-center justify-center mb-4 border border-borderline">
+                    <i class="fa-regular fa-bell-slash text-3xl opacity-50"></i>
+                </div>
+                <h3 class="text-lg font-bold text-primary mb-1">Sessizlik Hakim!</h3>
+                <p class="text-sm">Şu anda gösterilecek herhangi bir bildiriminiz bulunmuyor.</p>
+            </div>
+        {% endfor %}
+        
+        <div id="emptyFilterState" class="hidden p-10 text-center text-muted bg-panel border border-borderline rounded-2xl flex-col items-center shadow-sm">
+             <i class="fa-solid fa-filter-circle-xmark text-3xl opacity-50 mb-4"></i>
+             <p class="text-sm font-medium">Bu filtreye uygun bildirim bulunamadı.</p>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // FİLTRELEME MANTIĞI
+    function filterNotifs(type, btnElement) {
+        if(btnElement) {
+            document.querySelectorAll('.filter-tab').forEach(tab => {
+                tab.classList.remove('border-accent', 'text-accent', 'active');
+                tab.classList.add('border-transparent', 'text-muted');
+            });
+            btnElement.classList.remove('border-transparent', 'text-muted');
+            btnElement.classList.add('border-accent', 'text-accent', 'active');
+        } else {
+            type = document.querySelector('.filter-tab.active').innerText.toLowerCase().includes('okunmamış') ? 'unread' : 
+                   (document.querySelector('.filter-tab.active').innerText.toLowerCase().includes('okunanlar') ? 'read' : 'all');
+        }
+
+        const cards = document.querySelectorAll('.notif-card');
+        let visibleCount = 0;
+
+        cards.forEach(card => {
+            const status = card.getAttribute('data-status');
+            if (type === 'all' || type === status) {
+                card.style.display = 'flex';
+                visibleCount++;
+            } else {
+                card.style.display = 'none';
+            }
+        });
+
+        const emptyState = document.getElementById('emptyFilterState');
+        if (visibleCount === 0 && cards.length > 0) {
+            emptyState.style.display = 'flex';
+        } else {
+            emptyState.style.display = 'none';
+        }
+    }
+
+    // AJAX: ANİMASYONLU KART SİLME (Sayfa Yenilemeden)
+    async function deleteNotification(notifId, btn) {
+        const confirmDel = await showConfirmModal('Bu bildirimi kalıcı olarak silmek istediğinize emin misiniz?');
+        if(!confirmDel) return;
+
+        const originalHtml = btn.innerHTML;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+        btn.disabled = true;
+
+        try {
+            const response = await fetch(`/admin/notifications/${notifId}/delete/`, {
+                method: 'POST',
+                headers: { 
+                    'X-CSRFToken': '{{ csrf_token }}',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'Content-Type': 'application/json'
+                }
+            });
+            const data = await response.json();
+            
+            if (data.status === 'success') {
+                const card = document.getElementById(`notif-card-${notifId}`);
+                if(card) {
+                    // Animasyonla kartı yok et
+                    card.style.transition = 'all 0.3s ease';
+                    card.style.opacity = '0';
+                    card.style.transform = 'scale(0.95)';
+                    
+                    // Okunmamış bir bildirim silindiyse sayacı da düşür
+                    if(card.getAttribute('data-status') === 'unread') {
+                        updateUnreadCounter(-1);
+                    }
+
+                    setTimeout(() => {
+                        card.remove();
+                        filterNotifs(); // Boş kalırsa Empty State'i tetikle
+                    }, 300);
+                }
+                if(typeof showToast === 'function') showToast(data.message, 'success');
+            } else {
+                btn.innerHTML = originalHtml;
+                btn.disabled = false;
+                if(typeof showToast === 'function') showToast(data.message, 'error');
+            }
+        } catch (error) {
+            btn.innerHTML = originalHtml;
+            btn.disabled = false;
+            if(typeof showToast === 'function') showToast('Bağlantı hatası', 'error');
+        }
+    }
+
+    // AJAX: TEKİL OKUNDU İŞARETLEME (Karanlık Moda Geçiş)
+    async function markAsRead(notifId) {
+        const btn = document.getElementById(`btn-${notifId}`);
+        const card = document.getElementById(`notif-card-${notifId}`);
+        const badge = document.getElementById(`badge-${notifId}`);
+        const iconContainer = card.querySelector('.icon-container');
+        
+        const originalHtml = btn.innerHTML;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+        btn.disabled = true;
+
+        try {
+            const response = await fetch(`/admin/notification/${notifId}/mark-read/`, {
+                method: 'POST',
+                headers: { 'X-CSRFToken': '{{ csrf_token }}' }
+            });
+
+            if (response.ok) {
+                card.setAttribute('data-status', 'read');
+                card.classList.remove('unread-item', 'bg-panel', 'border-accent/30', 'shadow-md', 'hover:border-accent/60');
+                card.classList.add('read-item', 'bg-transparent', 'opacity-60', 'grayscale', 'hover:grayscale-0', 'hover:opacity-100', 'hover:bg-hover');
+                
+                iconContainer.classList.remove('bg-main', 'border', 'border-borderline');
+                iconContainer.classList.add('bg-transparent');
+                if (badge) badge.classList.add('hidden');
+                
+                btn.remove();
+                updateUnreadCounter(-1);
+
+                const activeTab = document.querySelector('.filter-tab.active');
+                if(activeTab && activeTab.innerText.includes('Okunmamış')) {
+                    setTimeout(() => { filterNotifs(); }, 300);
+                }
+            } else {
+                btn.innerHTML = originalHtml;
+                btn.disabled = false;
+                if(typeof showToast === 'function') showToast('İşlem başarısız.', 'error');
+            }
+        } catch (error) {
+            btn.innerHTML = originalHtml;
+            btn.disabled = false;
+        }
+    }
+
+    // AJAX: TÜMÜNÜ OKUNDU İŞARETLEME
+    async function markAllAsRead() {
+        const unreadCards = document.querySelectorAll('.notif-card[data-status="unread"]');
+        if (unreadCards.length === 0) return;
+
+        const mainBtn = document.getElementById('markAllBtn');
+        const originalHtml = mainBtn.innerHTML;
+        mainBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> İşleniyor...';
+        mainBtn.disabled = true;
+
+        try {
+            const response = await fetch(`/admin/notification/mark-all-read/`, {
+                method: 'POST',
+                headers: { 'X-CSRFToken': '{{ csrf_token }}' }
+            });
+
+            if (response.ok) {
+                unreadCards.forEach(card => {
+                    const id = card.id.split('-')[2];
+                    const btn = document.getElementById(`btn-${id}`);
+                    if (btn) btn.click(); 
+                });
+
+                mainBtn.innerHTML = '<i class="fa-solid fa-check text-green-500"></i> Tamamlandı';
+                setTimeout(() => { mainBtn.innerHTML = originalHtml; mainBtn.disabled = false; }, 2000);
+            }
+        } catch (error) {
+            mainBtn.innerHTML = originalHtml;
+            mainBtn.disabled = false;
+        }
+    }
+
+    function updateUnreadCounter(change) {
+        const counter = document.getElementById('unreadBadgeCounter');
+        if (counter) {
+            let current = parseInt(counter.innerText) || 0;
+            current += change;
+            if (current < 0) current = 0;
+            counter.innerText = current;
+            if(current === 0) counter.classList.add('hidden');
+        }
+    }
+</script>
+<style>
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .animate-fade-in { animation: fadeIn 0.3s ease-out forwards; }
+    .filter-tab { outline: none; }
+</style>
+{% endblock %}

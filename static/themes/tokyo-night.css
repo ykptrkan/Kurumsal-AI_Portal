@@ -1,0 +1,13 @@
+:root {
+    --bg-main: #1a1b26;
+    --bg-panel: #24283b;
+    --bg-hover: #292e42;
+    --border-line: #414868;
+    --text-primary: #c0caf5;
+    --text-muted: #9aa5ce;
+    --accent: #7aa2f7; /* Tatlı mavi vurgu */
+    --accent-hover: #bb9af7; /* Lila hover */
+    --header-bg: rgba(26, 27, 38, 0.85);
+    /* Mavi butonun üstüne koyu Tokyo laciverti yazılar */
+    --text-on-accent: #1a1b26;
+}

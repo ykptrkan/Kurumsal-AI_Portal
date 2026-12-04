@@ -1,0 +1,42 @@
+<div class="absolute bottom-0 left-0 w-full bg-gradient-to-t from-main via-main to-transparent pt-8 pb-3 md:pb-6 px-2 md:px-4 z-20 pointer-events-none" style="padding-bottom: calc(0.75rem + env(safe-area-inset-bottom));">
+    <div class="max-w-4xl mx-auto relative pointer-events-auto">
+        
+        <div id="file-preview-container" class="hidden mb-2 ml-2 md:ml-14 max-w-[80%]">
+            <div class="inline-flex items-center gap-2 bg-panel border border-borderline rounded-lg px-3 py-1.5 shadow-md">
+                <div id="preview-icon-wrapper" class="w-6 h-6 flex items-center justify-center overflow-hidden shrink-0">
+                    <i class="fa-solid fa-file-lines text-accent text-sm"></i>
+                </div>
+                <span id="file-preview-name" class="text-xs text-primary truncate max-w-[120px] md:max-w-[200px]">dosya.pdf</span>
+                <button type="button" onclick="removeFile()" class="text-muted hover:text-red-400 ml-1 p-1 shrink-0">
+                    <i class="fa-solid fa-xmark text-xs"></i>
+                </button>
+            </div>
+        </div>
+
+        <div id="chat-form" class="relative flex items-end bg-panel rounded-[20px] md:rounded-[24px] border border-borderline shadow-lg overflow-hidden focus-within:border-accent/50 focus-within:ring-2 focus-within:ring-accent/20 p-1 md:p-1.5 transition-all bg-main">
+            <input type="file" id="file-input" class="hidden" accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.py,.js,.html,image/*">
+            
+            <div class="flex items-center shrink-0 mb-0.5">
+                <button id="attach-btn" type="button" class="p-1.5 md:p-3 text-muted hover:text-accent transition-colors" title="Bilgisayardan Yükle">
+                    <i class="fa-solid fa-plus text-base md:text-lg"></i>
+                </button>
+                {% if allow_speech %}<button id="mic-btn" type="button" class="p-1.5 md:p-3 text-muted hover:text-red-500 transition-colors" title="Sesle Yaz">
+                    <i class="fa-solid fa-microphone text-base md:text-lg"></i>
+                </button>{% endif %}
+                <button type="button" onclick="toggleLibrarySelectModal()" class="p-1.5 md:p-3 text-muted hover:text-accent transition-colors" title="Kitaplıktan Seç">
+                    <i class="fa-solid fa-book-bookmark text-base md:text-lg"></i>
+                </button>
+                <button type="button" onclick="openPromptModal('user-input')" class="p-1.5 md:p-3 text-muted hover:text-accent transition-colors" title="Hazır Şablonlar">
+                    <i class="fa-solid fa-wand-magic-sparkles text-base md:text-lg"></i>
+                </button>
+            </div>
+            
+            <textarea id="user-input" rows="1" placeholder="Bir soru sorun ..." 
+                      class="w-full bg-transparent text-primary px-2 py-3 focus:outline-none resize-none block text-sm md:text-base max-h-32 md:max-h-60 overflow-y-auto custom-scrollbar leading-snug"></textarea>
+            
+            <button id="send-btn" class="p-2 bg-accent hover:bg-accentHover rounded-full text-onAccent transition-all flex items-center justify-center w-9 h-9 md:w-11 md:h-11 flex-shrink-0 shadow-lg active:scale-90 disabled:opacity-50 mb-1 mr-1">
+                <i class="fa-solid fa-arrow-up text-base"></i>
+            </button>
+        </div>
+    </div>
+</div>

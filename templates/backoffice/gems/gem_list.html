@@ -1,0 +1,21 @@
+{% extends 'backoffice/base.html' %}
+
+{% block header_title %}Asistanlar{% endblock %}
+{% block title %}Asistanlar{% endblock %}
+
+{% block content %}
+    <p class="text-sm text-muted mb-6">Asistanlarınızı, erişim izinlerini ve kaynak belgelerini buradan yönetin.</p>
+    <!-- Üst Arama Çubuğu ve Ekle Butonu -->
+    {% include 'backoffice/gems/gem_list_component/top_bar.html' %}
+
+    <!-- Asistanların Listelendiği Kart Izgarası -->
+    {% include 'backoffice/gems/gem_list_component/gem_grid.html' %}
+
+    <!-- Ekleme ve Düzenleme Modalı (Form) -->
+    {% include 'backoffice/gems/gem_list_component/gem_modal.html' %}
+{% endblock %}
+
+{% block extra_js %}
+    <!-- Sayfaya Özel JS ve CSS -->
+    {% include 'backoffice/gems/gem_list_component/scripts.html' %}
+{% endblock %}

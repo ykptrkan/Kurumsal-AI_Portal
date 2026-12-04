@@ -1,0 +1,235 @@
+{% extends 'backoffice/base.html' %}
+{% block header_title %}Onay Merkezi{% endblock %}
+
+{% block content %}
+<div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+    <div>
+        <h2 class="text-xl font-black text-primary flex items-center gap-3">
+            <i class="fa-solid fa-check-double text-accent"></i> Onay Bekleyen İşlemler
+        </h2>
+        <p class="text-sm text-muted mt-1">Geliştiriciler tarafından yapılan değişiklik taleplerini inceleyin, onaylayın veya reddedin.</p>
+    </div>
+    <a href="{% url 'backoffice:system_log_list' %}" class="w-full md:w-auto justify-center bg-main border border-borderline hover:bg-hover text-primary px-5 py-2.5 rounded-xl text-sm font-bold transition-all shadow-sm flex items-center gap-2">
+        <i class="fa-solid fa-clock-rotate-left text-accent"></i> İşlem Geçmişi (Log)
+    </a>
+</div>
+
+<div class="bg-panel border border-borderline rounded-2xl overflow-x-auto custom-scrollbar shadow-sm w-full">
+    <table class="w-full min-w-max text-left" id="dataTable">
+        <thead class="bg-hover border-b border-borderline">
+            <tr>
+                <th class="p-4 text-xs font-bold uppercase text-muted whitespace-nowrap">Tarih</th>
+                <th class="p-4 text-xs font-bold uppercase text-muted whitespace-nowrap">Geliştirici</th>
+                <th class="p-4 text-xs font-bold uppercase text-muted whitespace-nowrap">İşlem Tipi</th>
+                <th class="p-4 text-xs font-bold uppercase text-muted whitespace-nowrap">Hedef Tablo</th>
+                <th class="p-4 text-xs font-bold uppercase text-muted whitespace-nowrap">Değişiklik İçeriği</th>
+                <th class="p-4 text-xs font-bold uppercase text-muted text-right whitespace-nowrap">Aksiyon</th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-borderline">
+            {% for req in requests %}
+            <tr class="hover:bg-hover/50 transition-colors row-item">
+                <td class="p-4 text-xs font-medium text-muted whitespace-nowrap">{{ req.created_at|date:"d.m.Y - H:i" }}</td>
+                
+                <td class="p-4">
+                    <div class="font-bold text-primary flex items-center gap-3 whitespace-nowrap">
+                        <div class="w-7 h-7 rounded-full bg-accent/20 text-accent flex items-center justify-center font-bold text-[10px]">{{ req.developer.username|make_list|first|upper }}</div>
+                        <span class="text-sm">{{ req.developer.username }}</span>
+                    </div>
+                </td>
+                
+                <td class="p-4 whitespace-nowrap">
+                    {% if req.action == 'CREATE' %}
+                        <span class="text-[10px] bg-green-500/10 text-green-500 px-2.5 py-1 rounded-md font-bold border border-green-500/20"><i class="fa-solid fa-plus mr-1"></i> YENİ EKLEME</span>
+                    {% elif req.action == 'UPDATE' %}
+                        <span class="text-[10px] bg-yellow-500/10 text-yellow-500 px-2.5 py-1 rounded-md font-bold border border-yellow-500/20"><i class="fa-solid fa-pen mr-1"></i> GÜNCELLEME</span>
+                    {% elif req.action == 'DELETE' %}
+                        <span class="text-[10px] bg-red-500/10 text-red-500 px-2.5 py-1 rounded-md font-bold border border-red-500/20"><i class="fa-solid fa-trash mr-1"></i> SİLME</span>
+                    {% endif %}
+                </td>
+                
+                <td class="p-4 text-sm font-black text-primary tracking-wider uppercase whitespace-nowrap">
+                    <i class="fa-solid fa-database text-muted text-xs mr-1"></i> {{ req.content_type.model }}
+                </td>
+                
+                <td class="p-4 text-sm">
+                    {% if req.data %}
+                        {% if req.data.summary_text %}
+                            <div class="text-sm font-bold text-primary mb-2 whitespace-nowrap">
+                                <i class="fa-solid fa-circle-info text-accent mr-1"></i> {{ req.data.summary_text }}
+                            </div>
+                        {% endif %}
+                        
+                        {% with sid=req.id|stringformat:"s" %}
+                            {% with script_id="req_data_"|add:sid %}
+                                {{ req.data|json_script:script_id }}
+                                <button onclick="openDataModal('{{ script_id }}')" class="text-accent hover:text-accentHover font-bold flex items-center gap-1 text-xs transition-colors bg-accent/10 px-3 py-1.5 rounded-lg border border-accent/20 whitespace-nowrap w-max">
+                                    <i class="fa-solid fa-code"></i> JSON İçeriğini Gör
+                                </button>
+                            {% endwith %}
+                        {% endwith %}
+                        
+                    {% else %}
+                        {% if req.data.summary_text %}
+                            <div class="text-sm font-bold text-primary mb-1 whitespace-nowrap">{{ req.data.summary_text }}</div>
+                        {% else %}
+                            <div class="text-sm font-bold text-primary mb-1 whitespace-nowrap">{{ req.content_type.model|title }} Silme Talebi</div>
+                        {% endif %}
+                        <span class="text-xs text-muted italic whitespace-nowrap">Veri Yükü Yok (Sadece ID: {{ req.object_id }})</span>
+                    {% endif %}
+                </td>
+                
+                <td class="p-4 text-right flex justify-end gap-2 whitespace-nowrap">
+                    <button onclick="handleReviewAjax(event, '{{ req.id }}', 'APPROVE', this)" class="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-xl text-xs font-bold transition-all shadow-sm active:scale-95 flex items-center gap-1">
+                        <i class="fa-solid fa-check"></i> Onayla
+                    </button>
+                    
+                    <button onclick="handleReviewAjax(event, '{{ req.id }}', 'REJECT', this)" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-xl text-xs font-bold transition-all shadow-sm active:scale-95 flex items-center gap-1">
+                        <i class="fa-solid fa-xmark"></i> Reddet
+                    </button>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="6" class="p-12 text-center">
+                    <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-accent/10 text-accent mb-4">
+                        <i class="fa-solid fa-clipboard-check text-3xl"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-primary mb-1">Her Şey Temiz!</h3>
+                    <p class="text-sm text-muted">Şu an onayınızı bekleyen herhangi bir geliştirici işlemi bulunmuyor.</p>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div id="dataModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 transition-opacity">
+    <div class="bg-panel border border-borderline w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden animate-fade-in">
+        
+        <div class="px-6 py-4 border-b border-borderline flex justify-between items-center bg-hover">
+            <h3 class="font-bold text-lg text-primary flex items-center gap-2">
+                <i class="fa-solid fa-laptop-code text-accent"></i> <span>Değişiklik Verisi (Payload)</span>
+            </h3>
+            <button onclick="closeDataModal()" class="text-muted hover:text-red-500 transition-colors">
+                <i class="fa-solid fa-xmark text-xl"></i>
+            </button>
+        </div>
+
+        <div class="p-6 bg-main">
+            <p class="text-xs text-muted mb-3"><i class="fa-solid fa-info-circle text-accent"></i> Aşağıdaki veriler, onay vermeniz durumunda veritabanına işlenecek olan ham JSON formatındaki değerlerdir.</p>
+            <pre id="jsonContent" class="bg-[#1e1e1e] text-[#d4d4d4] p-4 rounded-xl text-xs overflow-x-auto border border-[#333] shadow-inner font-mono max-h-[60vh] custom-scrollbar"></pre>
+        </div>
+
+        <div class="px-6 py-4 bg-hover border-t border-borderline flex justify-end">
+            <button onclick="closeDataModal()" class="px-6 py-2 rounded-xl font-bold text-sm bg-accent hover:bg-accentHover text-onAccent shadow-lg transition-all active:scale-95 w-full sm:w-auto">Kapat</button>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const dataModal = document.getElementById('dataModal');
+    const jsonContent = document.getElementById('jsonContent');
+
+    function openDataModal(scriptId) {
+        const dataScript = document.getElementById(scriptId);
+        if (dataScript) {
+            try {
+                const parsedData = JSON.parse(dataScript.textContent);
+                if (parsedData.hasOwnProperty('summary_text')) delete parsedData['summary_text'];
+                jsonContent.textContent = JSON.stringify(parsedData, null, 4);
+            } catch (e) {
+                jsonContent.textContent = "Veri ayrıştırılamadı: " + e;
+            }
+        } else {
+            jsonContent.textContent = "Veri bulunamadı veya boş.";
+        }
+        dataModal.classList.remove('hidden');
+    }
+
+    function closeDataModal() {
+        dataModal.classList.add('hidden');
+    }
+
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape' && !dataModal.classList.contains('hidden')) {
+            closeDataModal();
+        }
+    });
+
+    // ==========================================
+    // ONAY MERKEZİ AJAX MOTORU
+    // ==========================================
+    async function handleReviewAjax(event, reqId, action, buttonElement) {
+        event.preventDefault(); 
+        
+        const confirmMsg = action === 'APPROVE' ? "Bu işlemi ONAYLAMAK istediğinize emin misiniz?" : "Bu işlemi REDDETMEK istediğinize emin misiniz?";
+        const isConfirmed = await showConfirmModal(confirmMsg);
+        if (!isConfirmed) return;
+
+        const originalBtnHtml = buttonElement.innerHTML;
+        buttonElement.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+        buttonElement.disabled = true;
+
+        try {
+            const response = await fetch("{% url 'backoffice:review_requests' %}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': '{{ csrf_token }}',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: JSON.stringify({ request_id: reqId, review_action: action })
+            });
+
+            const data = await response.json();
+
+            if (data.status === 'success') {
+                const row = buttonElement.closest('tr');
+                if (row) {
+                    row.style.transition = "all 0.3s ease";
+                    row.style.opacity = "0";
+                    row.style.transform = "translateX(20px)";
+                    
+                    setTimeout(() => {
+                        row.remove();
+                        const tbody = document.querySelector('#dataTable tbody');
+                        if (tbody && tbody.querySelectorAll('tr').length === 0) {
+                            tbody.innerHTML = `
+                            <tr>
+                                <td colspan="6" class="p-12 text-center animate-fade-in">
+                                    <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-accent/10 text-accent mb-4">
+                                        <i class="fa-solid fa-clipboard-check text-3xl"></i>
+                                    </div>
+                                    <h3 class="text-lg font-bold text-primary mb-1">Her Şey Temiz!</h3>
+                                    <p class="text-sm text-muted">Şu an onayınızı bekleyen herhangi bir geliştirici işlemi bulunmuyor.</p>
+                                </td>
+                            </tr>`;
+                        }
+                    }, 300);
+                }
+                
+                if (typeof showToast === 'function') showToast(data.message, 'success');
+            } else {
+                buttonElement.innerHTML = originalBtnHtml;
+                buttonElement.disabled = false;
+                if (typeof showToast === 'function') showToast("Hata: " + data.message, 'error');
+                else alert("Hata: " + data.message);
+            }
+        } catch (error) {
+            console.error("AJAX Hatası:", error);
+            buttonElement.innerHTML = originalBtnHtml;
+            buttonElement.disabled = false;
+            if (typeof showToast === 'function') showToast("Sunucuyla iletişim kurulamadı.", 'error');
+            else alert("Sunucuyla iletişim kurulamadı.");
+        }
+    }
+</script>
+<style>
+    @keyframes fadeIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+    .animate-fade-in { animation: fadeIn 0.2s ease-out forwards; }
+</style>
+{% endblock %}

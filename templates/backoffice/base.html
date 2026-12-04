@@ -1,0 +1,40 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    {% include 'backoffice/backoffice_base_component/head.html' %}
+    <title>{% block title %}Yönetim Paneli{% endblock %} - {{ site_config.company_name|default:'AI Portal' }}</title>
+</head>
+
+<body class="backoffice-page bg-main text-primary antialiased h-[100dvh] flex overflow-hidden">
+
+    <!-- SOL MENÜ (SIDEBAR) VE MOBİL OVERLAY -->
+    {% include 'backoffice/backoffice_base_component/sidebar.html' %}
+
+    <main id="main-content" class="flex-1 flex flex-col h-[100dvh] overflow-hidden bg-main relative lg:ml-64 transition-all duration-300">
+        
+        <!-- ÜST BAR (HEADER) -->
+        <header class="workspace-header">
+            <div class="workspace-heading">
+                <span class="workspace-eyebrow">YÖNETİM ALANI</span>
+                <h1 id="page-heading">{% block header_title %}Yönetim Paneli{% endblock %}</h1>
+            </div>
+            {% include 'backoffice/backoffice_base_component/header.html' %}
+        </header>
+
+        <!-- DİNAMİK İÇERİK ALANI -->
+        <div class="flex-1 overflow-y-auto p-4 md:p-8 custom-scrollbar">
+            {% block content %}{% endblock %}
+        </div>
+        
+    </main>
+
+    <!-- TOAST MESAJLARI VE ONAY MODALLARI -->
+    {% include 'backoffice/backoffice_base_component/modals.html' %}
+
+    <!-- JAVASCRIPT MOTORU -->
+    {% include 'backoffice/backoffice_base_component/scripts.html' %}
+    
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

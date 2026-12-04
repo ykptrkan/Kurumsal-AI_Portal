@@ -1,0 +1,61 @@
+<div class="lg:col-span-2 bg-panel border border-borderline p-4 sm:p-6 rounded-2xl shadow-lg flex flex-col w-full">
+    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-6 shrink-0 gap-2">
+        <h4 class="text-sm font-bold text-primary flex items-center gap-2">
+            <i class="fa-solid fa-chart-line text-accent"></i> Son 7 Günün Sohbet & Maliyet Trendi
+        </h4>
+        <span class="text-[10px] text-muted font-bold uppercase tracking-widest bg-main px-2 py-1 rounded border border-borderline w-max">GÜNLÜK VERİ (USD)</span>
+    </div>
+    <div class="flex-1 min-h-[250px] sm:min-h-[280px] w-full relative">
+        <canvas id="trendChart"></canvas>
+    </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    const trendCtx = document.getElementById('trendChart');
+    if (!trendCtx) return;
+
+    let dateLabels = []; let chatTrendData = []; let costTrendData = [];
+    try { 
+        dateLabels = JSON.parse('{{ date_labels|safe }}'); 
+        chatTrendData = JSON.parse('{{ chat_trend_data|safe }}'); 
+        costTrendData = JSON.parse('{{ cost_trend_data|safe }}'); 
+    } catch(e) {}
+
+    if (dateLabels.length > 0) {
+        new Chart(trendCtx.getContext('2d'), {
+            type: 'line',
+            data: {
+                labels: dateLabels,
+                datasets: [
+                    {
+                        label: 'Maliyet (USD)', data: costTrendData, borderColor: chartColors.emerald,
+                        backgroundColor: 'rgba(16, 185, 129, 0.1)', borderWidth: 3, pointBackgroundColor: '#0f172a',
+                        pointBorderColor: chartColors.emerald, pointBorderWidth: 2, pointRadius: 4, pointHoverRadius: 6, fill: true, tension: 0.4, yAxisID: 'y1'
+                    },
+                    {
+                        label: 'Oturum Sayısı', data: chatTrendData, borderColor: chartColors.accent,
+                        backgroundColor: 'transparent', borderWidth: 2, borderDash: [5, 5], pointBackgroundColor: '#0f172a',
+                        pointBorderColor: chartColors.accent, pointBorderWidth: 2, pointRadius: 3, pointHoverRadius: 5, fill: false, tension: 0.4, yAxisID: 'y'
+                    }
+                ]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+                plugins: { 
+                    legend: { position: 'top', labels: { usePointStyle: true, boxWidth: 8, font: {size: isMobileChart ? 10 : 11} } },
+                    tooltip: { 
+                        backgroundColor: 'rgba(15, 23, 42, 0.9)', padding: 12, cornerRadius: 8, borderColor: 'rgba(148, 163, 184, 0.2)', borderWidth: 1,
+                        callbacks: { label: function(context) { return context.datasetIndex === 0 ? ' Maliyet: ' + formatUSD(context.raw) : ' Oturum: ' + context.raw; } }
+                    }
+                },
+                scales: {
+                    y: { type: 'linear', display: true, position: 'left', title: { display: !isMobileChart, text: 'Sohbet Sayısı', color: chartColors.accent, font: {size: 10} }, grid: { color: chartColors.grid }, ticks: { stepSize: 1, precision: 0, font: {size: isMobileChart ? 9 : 11} } },
+                    y1: { type: 'linear', display: true, position: 'right', title: { display: !isMobileChart, text: 'Maliyet (USD)', color: chartColors.emerald, font: {size: 10} }, grid: { drawOnChartArea: false }, ticks: { font: {size: isMobileChart ? 9 : 11}, callback: function(value) { return '$' + value.toFixed(2); } } },
+                    x: { grid: { display: false }, ticks: { font: {size: isMobileChart ? 9 : 11} } }
+                }
+            }
+        });
+    }
+});
+</script>

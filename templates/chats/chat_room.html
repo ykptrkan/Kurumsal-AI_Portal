@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="h-full flex flex-col relative w-full overflow-hidden">
+
+    {% if active_session %}
+        {% include 'chats/chat_room_component/files_panel.html' %}
+
+        {% include 'chats/chat_room_component/message_list.html' %}
+
+        {% include 'chats/chat_room_component/chat_input.html' %}
+    {% else %}
+        {% include 'chats/chat_room_component/start_screen.html' %}
+    {% endif %}
+
+</div> 
+
+{% include 'chats/chat_room_component/modals.html' %}
+
+{% include 'chats/chat_room_component/scripts.html' %}
+
+{% endblock %}
